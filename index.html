@@ -116,8 +116,6 @@ button.p{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
 .e div{font-size:13px;line-height:1.7}
 .dt{width:7px;height:7px;vertical-align:middle}
 .empty{padding:36px 20px;font-size:13px}
-#view>.ctl:has(#clr){justify-content:flex-end;margin:20px 0 8px}
-#view>.ctl:has(#regen){padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-radius:14px;align-items:center}
 #pm{font-size:12px}
 details{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:0 18px 18px;margin:14px 0;box-shadow:var(--shadow)}
 summary{list-style:none;position:relative;padding:17px 28px 17px 0;font-size:14px;font-weight:800;letter-spacing:.025em;cursor:pointer}
@@ -141,7 +139,7 @@ details h2{border-bottom:1px solid var(--line);padding-bottom:7px}
 .tm{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tm label{min-width:0}
 .wd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub)}.wd>span{width:100%;font-weight:700}.f .wd label{display:flex;align-items:center;gap:4px}
 #rhm{font-size:12px;color:var(--sub)}#rhm:empty{display:none}
-.pic{width:26px;height:28px;image-rendering:pixelated;vertical-align:middle;margin:-3px 6px 0 0}
+.pic{width:26px;height:30px;image-rendering:pixelated;vertical-align:middle;margin:-3px 6px 0 0}
 #rooms{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0}
 #rooms canvas{display:block;min-width:0;height:auto;border-radius:20px;box-shadow:var(--shadow);background:var(--accbg)}
 #room{flex:3 1 360px;aspect-ratio:720/300}#outside{flex:2 1 240px;aspect-ratio:480/300}
@@ -157,11 +155,27 @@ canvas.av{display:block;width:32px;height:32px;border-radius:10px;image-renderin
 .e canvas.pic{display:block;margin:0}
 input[type=color]{padding:2px;width:56px;height:36px;min-height:0;cursor:pointer}
 .cr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+#view>.log{margin-top:26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{margin-bottom:12px}
+#gear{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:12px;margin-bottom:8px;flex:none}
+#gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+dialog#gearp{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:0;width:min(580px,calc(100% - 20px));max-height:calc(100dvh - 24px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog#gearp::backdrop{background:rgba(0,0,0,.5)}
+.gh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);font-weight:800;font-size:15px}
+.gbody{padding:4px 18px 22px}
+.gbody h2{font-size:14px;margin:20px 0 8px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.gbody .f{margin-top:8px}
+details.ds{box-shadow:none;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:0;margin:6px 0 0}
+details.ds>summary{padding:12px 28px 12px 0;font-size:13px;color:var(--sub)}
+details.ds>summary:after{top:8px}
+details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 </style>
 </head>
 <body>
 <main>
-<h1>見守りログ</h1>
+<header class="top"><h1>見守りログ</h1><button id="gear" type="button" aria-label="設定を開く(つなぐ・ふきだしアイコン)" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="row" style="margin-bottom:12px"><button id="tabv">見る</button><button id="tabe">編集</button></nav>
 <div id="view">
 <div class="win" id="win"><div class="in"><div class="clock" id="clock"></div><div class="sub" id="cnt"></div></div></div>
@@ -173,8 +187,7 @@ input[type=color]{padding:2px;width:56px;height:36px;min-height:0;cursor:pointer
 <select id="hs" aria-label="家を選ぶ"></select>
 <div class="cards" id="cards"></div>
 
-<div class="ctl"><label hidden>ログの表示 <select id="ft"></select></label><button id="clr">ログを消す</button></div>
-<div class="ctl"><button id="regen">今日の予定を作り直す</button><span id="pm" role="status"></span></div>
+<label hidden>ログの表示 <select id="ft"></select></label>
 <div class="log" id="log"></div>
 </div>
 <div id="edit" hidden>
@@ -191,36 +204,30 @@ input[type=color]{padding:2px;width:56px;height:36px;min-height:0;cursor:pointer
 <label>生活リズム<select id="rhy"><option value="m">朝型</option><option value="n">ふつう</option><option value="y">夜型</option><option value="s">夜勤(昼に寝る)</option><option value="c">自分で決める</option></select></label>
 <div class="tm"><label>起きる時間<input type="time" id="wk"></label><label>寝る時間<input type="time" id="bd"></label><label>仕事・学校の開始<input type="time" id="ws"></label><label>何時まで<input type="time" id="we"></label></div>
 <div class="wd" role="group" aria-label="仕事・学校がある曜日"><span>仕事・学校がある曜日</span></div>
+<p class="sub" style="color:var(--sub);font-size:12px;margin:0">起きる・寝る時間は、日によって少しずつ前後します。仕事・学校のない日は、ゆっくり寝て遅めに起き、休みの前の夜は夜ふかしになります。</p>
 <div id="rhm" role="status"></div>
-<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ad">このキャラは夜のイベントを起こさない(職業が空欄の間も起こりません)</label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ad">このキャラは夜のイベントを起こさない</label>
 <div class="row"><button id="upd" class="p">この内容で更新</button><button id="rnd">ランダムに入れ替え</button><button id="del">削除</button></div>
 <div class="row"><button id="aigen">AIでこのキャラの行動文を増やす</button></div>
-<div class="dedit"><h2>ドット絵</h2>
+<div class="dedit"><details class="ds" id="dotbox"><summary>ドット絵</summary>
+<div class="dbody">
 <div class="pvr"><canvas class="dot" id="dotpv" data-id="sel" width="48" height="48" role="img" aria-label="選んだキャラのドット絵プレビュー"></canvas><span class="sub" id="dotnm" style="color:var(--sub)"></span></div>
 <small>ドットアニメエディタで作った絵を、見る画面のカードで動かせます。エディタの「データをコピー用に出す」の内容を貼るか、「画像を書き出す」で作ったPNGを選んでください。何も設定しないと、標準のちびキャラ(服の色はキャラごとに違います)が動きます。</small>
 <textarea id="dotdata" rows="3" spellcheck="false" placeholder="エディタのデータをここに貼り付け"></textarea>
 <label>食べる・飲むときの口の高さ(上から数えたマス。エディタと同じ数字)<input type="number" id="dotmouth" min="16" max="38" step="1" value="30"></label>
 <label>またはPNGを選ぶ<input type="file" id="dotfile" accept="image/png"></label>
 <div class="row"><button id="dotuse" class="p">このキャラに反映</button><button id="dotrst">標準に戻す</button></div>
-<div id="dotmsg" class="sub" role="status" style="color:var(--sub)"></div></div>
+<div id="dotmsg" class="sub" role="status" style="color:var(--sub)"></div>
+</div></details></div>
 </div>
 <h2>関係</h2>
 <div class="row"><select id="ra"></select><select id="rt"></select><select id="rb"></select><button id="radd" class="p">追加</button></div>
 <div id="rels"></div>
-<p class="sub" style="color:var(--sub);font-size:12px;margin:8px 0 0">同棲・ルームメイトは一緒に食事やくつろぎをします。恋人・友人・家族・知人は、空いた時間に会いにいきます。恋人・同棲は、夜を一緒に過ごすことがあります(どちらかが「起こさない」なら起きません。学生など未成年とわかるキャラにも起きません)。</p>
 </details>
 
-<details id="ghbox"><summary>つなぐ(AI・データ保存)</summary>
-<div class="f">
-<label>接続URL(Worker URLの末尾に「/合言葉」を付けたもの)<input id="wu" type="password" placeholder="https://〇〇.workers.dev/合言葉" autocapitalize="off" autocomplete="off"></label>
-<div class="row"><button id="sybtn" class="p">今すぐ同期</button></div>
-<div id="symsg" class="sub" role="status" style="color:var(--sub)"></div>
-<p style="color:var(--sub);font-size:12px;margin:0">入れるとAIの予定づくりが動き、Worker経由でGitHubの「data」フォルダに自動で保存されます(キャラ・関係は data/data.json、直近3日のログと今日の行動は data/log.json)。接続URLがない端末では、同じ場所の data フォルダを読んで表示だけします。</p>
-</div></details>
 
 <details><summary>ログから性格を読み取る</summary>
 <div class="f">
-<p class="sub" style="color:var(--sub);font-size:12px;margin:0">AIで読み取るには「つなぐ」でWorkerを設定します。つないでいない場合は「依頼文をコピー」を使います。</p>
 <label>ココフォリアのログ(HTML)<input type="file" id="lf" accept=".html,.htm"></label>
 <label>キャラ<select id="ls"></select></label>
 <div class="cr"><label style="display:flex;gap:6px;align-items:center">ログの名前の色 <input type="color" id="lcol"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lcuse" checked>「キャラに反映」でカラーも反映する</label></div>
@@ -236,6 +243,22 @@ input[type=color]{padding:2px;width:56px;height:36px;min-height:0;cursor:pointer
 
 </div>
 </main>
+<dialog id="gearp" aria-labelledby="gt">
+<div class="gh"><span id="gt">設定</span><button type="button" id="gclose">閉じる</button></div>
+<div class="gbody">
+<h2>つなぐ(AI・データ保存)</h2>
+<div class="f">
+<label>接続URL(Worker URLの末尾に「/合言葉」を付けたもの)<input id="wu" type="password" placeholder="https://〇〇.workers.dev/合言葉" autocapitalize="off" autocomplete="off"></label>
+<div class="row"><button id="sybtn" class="p">今すぐ同期</button></div>
+<div id="symsg" class="sub" role="status" style="color:var(--sub)"></div>
+</div>
+<h2>ログ・予定</h2>
+<div class="f">
+<div class="row"><button type="button" id="clr">ログを消す</button><button type="button" id="regen">今日の予定を作り直す</button></div>
+<div><span id="pm" role="status"></span></div>
+</div>
+</div>
+</dialog>
 <script>
 window.Dot=(function(){
 
@@ -540,17 +563,41 @@ const PRE={m:{wake:"05:30",bed:"22:00",ws:"08:00",we:"17:00"},n:{wake:"07:00",be
 const rh=c=>({type:"n",...PRE.n,days:[1,2,3,4,5],...c.rh});
 const toMin=v=>{const [h,m]=v.split(":").map(Number);return h*60+m};
 const DAY=1440;
-// u=起きてから何分たったか。日付をまたぐ夜型・夜勤もこれで扱う
+// 日ごとのゆらぎ(同じキャラ・同じ日なら、何度計算しても同じ値になる)
+function rnd(c,ds,k){let h=2166136261;const x=String(c.id)+"|"+ds+"|"+k;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+const jit=(c,ds,k)=>rnd(c,ds,k)+rnd(c,ds,k+"2")-1;/* -1〜1。真ん中に集まりやすい */
+const hasJobOf=(c,r)=>!!c.job&&c.job!=="無職"&&((toMin(r.we)-toMin(r.ws)+DAY)%DAY)>0;
+const offDay=(c,r,D)=>hasJobOf(c,r)&&!r.days.includes(D.getDay());
+/* その日の起きる・寝る時間を、設定した時刻から何分ずらすか
+   平日:起きるのは±18分くらい。休日:ゆっくり寝て40〜130分遅く起きる。休みの前の夜は夜ふかし */
+function shifts(c,D){
+ const r=rh(c),ds=D.toDateString(),W=toMin(r.wake),job=hasJobOf(c,r),nx=new Date(D);nx.setDate(nx.getDate()+1);
+ let sh;
+ if(offDay(c,r,D))sh=r.type==="m"?20+rnd(c,ds,"w")*60:40+rnd(c,ds,"w")*90;
+ else{sh=jit(c,ds,"w")*(job?18:30);if(job&&r.days.includes(D.getDay()))sh=Math.min(sh,Math.max(0,(toMin(r.ws)-W+DAY)%DAY-50))}
+ const shb=jit(c,ds,"b")*20+(offDay(c,r,nx)?30+rnd(c,ds,"n")*60:0);
+ return{sh:Math.round(sh/5)*5,shb:Math.round(shb/5)*5}
+}
+const wakeStart=(c,D)=>D.getTime()+(toMin(rh(c).wake)+shifts(c,D).sh)*60000;
+function cycleOf(c,t){
+ const b=new Date(t);b.setHours(0,0,0,0);let D=null;
+ for(let k=1;k>=-2;k--){const x=new Date(b);x.setDate(x.getDate()+k);if(wakeStart(c,x)<=t){D=x;break}}
+ if(!D){D=new Date(b);D.setDate(D.getDate()-3)}
+ const n=new Date(D);n.setDate(n.getDate()+1);
+ return{D,start:wakeStart(c,D),nxt:wakeStart(c,n)}
+}
+// u=その日の起きてから何分たったか。日付をまたぐ夜型・夜勤もこれで扱う
 function life(c,t){
- const r=rh(c),d=new Date(t),now=d.getHours()*60+d.getMinutes(),W=toMin(r.wake);
- const L=(toMin(r.bed)-W+DAY)%DAY||960,u=(now-W+DAY)%DAY,day=new Date(t-u*60000);
- const ws=(toMin(r.ws)-W+DAY)%DAY,we=ws+(toMin(r.we)-toMin(r.ws)+DAY)%DAY;
- const work=!!c.job&&c.job!=="無職"&&r.days.includes(day.getDay())&&we>ws;
- return {u,L,ws,we,work,ds:day.toDateString(),h:d.getHours()};
+ const r=rh(c),cy=cycleOf(c,t),{sh,shb}=shifts(c,cy.D),W=toMin(r.wake),d=new Date(t);
+ const u=Math.max(0,Math.floor((t-cy.start)/60000)),dur=(toMin(r.we)-toMin(r.ws)+DAY)%DAY;
+ const L=Math.max(360,((toMin(r.bed)-W+DAY)%DAY||960)+shb-sh);
+ const ws=(toMin(r.ws)-W+DAY)%DAY-sh,we=ws+dur;
+ const work=!!c.job&&c.job!=="無職"&&r.days.includes(cy.D.getDay())&&dur>0;
+ return {u,L,ws,we,work,ds:cy.D.toDateString(),h:d.getHours(),nx:Math.max(0,(cy.nxt-t)/60000)};
 }
 const busyAt=(c,t)=>{const x=life(c,t);return x.u>=x.L||(x.work&&x.u>=x.ws&&x.u<x.we)};
 function choose(c,t){
- const {u,L,ws,we,work,ds,h}=life(c,t);
+ const {u,L,ws,we,work,ds,h,nx}=life(c,t);
  const once=k=>{k=ds+k;if(c.done[k])return false;c.done[k]=1;return true};
  if(Object.keys(c.done).length>30)c.done={};
  const A=(icon,label,k,m,tx,dm,de,dh,code)=>({icon,label,k,code,mins:m[0]+Math.random()*(m[1]-m[0]),text:say(tx,c),dm,de,dh});
@@ -562,7 +609,7 @@ function choose(c,t){
  const working=work&&u>=ws&&u<we;
  if(u>=L&&!working){
   const a=A("🌙","睡眠中","sleep",[0,0],T.sl,5,60,-15);
-  let m=DAY-u+Math.random()*20;if(work&&ws>u)m=Math.min(m,ws-u);
+  let m=nx+Math.random()*3;if(work&&ws>u)m=Math.min(m,ws-u);
   a.mins=Math.max(5,m);return a;
  }
  if(u<120&&once("w")){
@@ -747,7 +794,7 @@ function render(){
  if($("hs").dataset.h!==op){$("hs").dataset.h=op;$("hs").innerHTML=op}
  $("hs").value=cur?cur[0].id:"all";
  const html=(cur||S.chars).map(c=>{
-  return `<div class="card${filt===c.id?" on":""}" data-id="${c.id}" style="${col(c)}"><div class="hd"><canvas class="av" data-id="${c.id}" width="32" height="32" role="img" aria-label="${esc(c.n)}"></canvas><b>${esc(c.n)}</b><small>${esc(c.job)}</small></div><div class="dr"><canvas class="dot" width="48" height="48" data-id="${c.id}" role="img"></canvas><div class="act"><canvas class="pic" data-id="${c.id}" width="13" height="14" aria-hidden="true"></canvas>${esc(c.cur.label)}</div></div>${meters(c)}${bonds(c)}</div>`}).join("");
+  return `<div class="card${filt===c.id?" on":""}" data-id="${c.id}" style="${col(c)}"><div class="hd"><canvas class="av" data-id="${c.id}" width="32" height="32" role="img" aria-label="${esc(c.n)}"></canvas><b>${esc(c.n)}</b><small>${esc(c.job)}</small></div><div class="dr"><canvas class="dot" width="48" height="48" data-id="${c.id}" role="img"></canvas><div class="act"><canvas class="pic" data-id="${c.id}" width="13" height="15" aria-hidden="true"></canvas>${esc(c.cur.label)}</div></div>${meters(c)}${bonds(c)}</div>`}).join("");
  // 中身が変わった時だけ書き換える(毎秒の再描画でフォーカスが外れないように)
  if($("cards").dataset.h!==html){$("cards").dataset.h=html;$("cards").innerHTML=html}
  if(S._new){renderLog(true);S._new=false}
@@ -762,7 +809,7 @@ function renderLog(anim){
   const d=new Date(e.t),k=`${d.getMonth()+1}月${d.getDate()}日`;
   if(k!==prev){html+=`<div class="day">${k}</div>`;prev=k}
   const dots=e.w.map(id=>byId(id)).filter(Boolean).map(c=>`<i class="dt" style="${col(c)}"></i>`).join("");
-  html+=`<div class="e${anim&&e.t>seen?" new":""}"><time>${two(d.getHours())}:${two(d.getMinutes())}</time><span><canvas class="pic lp" width="13" height="14" data-i="${esc(e.i||"")}" data-l="${esc(e.l||"")}" data-ek="${esc(e.k||"")}" data-x="${esc((e.x||"").slice(0,100))}" role="img" aria-label="${esc(e.l||"")}"></canvas></span><div>${dots}${esc(e.x)}</div></div>`;
+  html+=`<div class="e${anim&&e.t>seen?" new":""}"><time>${two(d.getHours())}:${two(d.getMinutes())}</time><span><canvas class="pic lp" width="13" height="15" data-i="${esc(e.i||"")}" data-l="${esc(e.l||"")}" data-ek="${esc(e.k||"")}" data-x="${esc((e.x||"").slice(0,100))}" role="img" aria-label="${esc(e.l||"")}"></canvas></span><div>${dots}${esc(e.x)}</div></div>`;
  });
  el.innerHTML=html;S.seen=S.log.length?S.log[S.log.length-1].t:0;
 }
@@ -858,7 +905,7 @@ $("upd").onclick=()=>{
 };
 $("aigen").onclick=async()=>{
  const c=byId(sel);if(!c)return;
- if(!syOn()){$("rhm").textContent="「つなぐ」で接続URLを入れると使えます。";return}
+ if(!syOn()){$("rhm").textContent="右上の歯車の「つなぐ」で接続URLを入れると使えます。";return}
  const b=$("aigen");b.disabled=true;$("rhm").textContent="行動文を作っています…";
  const pr=`日常を見守るゲームのキャラクターの、日常の一場面を表す短い文を20個作ってください。
 キャラ:${c.n} 職業:${c.job||"未設定(決めない)"} 趣味:${c.hob.join("、")||"未設定(決めない)"} 好物:${c.food.join("、")||"未設定(決めない)"} 性格:${c.tr.join("、")||"未設定(決めない)"}
@@ -974,7 +1021,7 @@ $("go").onclick=async()=>{
  $("go").disabled=true;msg("読み取り中…");
  try{
   const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:p})});
-  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("エラー "+r.status));
   readAns(j.text);
  }catch(e){msg("接続に失敗しました: "+e.message)}
  $("go").disabled=false;
@@ -1027,7 +1074,8 @@ function addNights(P){
 }
 function rhText(c){
  const r=rh(c),d=r.days.includes(new Date().getDay())&&!!c.job&&c.job!=="無職";
- return `起床${r.wake} 就寝${r.bed} ${d?`仕事・学校${r.ws}〜${r.we}`:"今日は休み"}`;
+ const D=new Date();D.setHours(0,0,0,0);const z=shifts(c,D),f=m=>{m=((m%DAY)+DAY)%DAY;return two(Math.floor(m/60))+":"+two(m%60)};
+ return `起床${f(toMin(r.wake)+z.sh)} 就寝${f(toMin(r.bed)+z.shb)} ${d?`仕事・学校${r.ws}〜${r.we}`:"今日は休み"}`;
 }
 function planPrompt(m,done,fixed){
  const cut=(a,n)=>(a||[]).slice(0,n).join("、").slice(0,120);
@@ -1045,9 +1093,19 @@ ${near?"今の距離感:"+near+"\n":""}${past?"最近の出来事(続きや思�
 JSONだけを返してください。形式:{"e":[["07:00",[1],"☀️","起床","文","rest"]]}
 6番目は meal, work, free, rest, sleep のどれか。`;
 }
+// AIの返事が途中で切れていても、最後まで書けていた行だけは拾う
+function planRows(text){
+ text=String(text||"");
+ if(!text.trim())throw new Error("AIの返事が空でした");
+ try{const j=JSON.parse(text.slice(text.indexOf("{"),text.lastIndexOf("}")+1));if(Array.isArray(j.e))return j.e}catch(e){}
+ const re=/\[\s*"\d{1,2}:\d\d"\s*,\s*(?:\[[\d,\s]*\]|\d+)\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"(?:\s*,\s*"[^"]*")?\s*\]/g,rows=[];
+ for(const x of text.match(re)||[]){try{rows.push(JSON.parse(x))}catch(e){}}
+ if(!rows.length)throw new Error("AIの返事を読み取れませんでした(長すぎて切れた可能性があります)");
+ return rows;
+}
 function parsePlan(text,m){
- const j=JSON.parse(text.slice(text.indexOf("{"),text.lastIndexOf("}")+1)),out=[];
- for(const r of j.e){
+ const out=[];
+ for(const r of planRows(text)){
   const h=/^(\d{1,2}):(\d\d)$/.exec(r[0]),w=[].concat(r[1]).map(i=>m[i-1]&&m[i-1].id).filter(Boolean);
   if(!h||+h[1]>23||+h[2]>59||!w.length||!r[4])continue;
   out.push({t:new Date().setHours(+h[1],+h[2],0,0),w,i:String(r[2]).replace(/[<>&"]/g,"").slice(0,4),l:String(r[3]).slice(0,20),x:String(r[4]).slice(0,100),k:String(r[5])});
@@ -1058,7 +1116,7 @@ function parsePlan(text,m){
 async function ensurePlan(force){
  const url=$("wu").value.trim();
  if(RO||planning||paused)return;
- if(!url){pm("編集タブで接続URLを入れると、AIが一日の予定を作ります。");return}
+ if(!url){pm("右上の歯車の「つなぐ」で接続URLを入れると、AIが一日の予定を作ります。");return}
  if(S.speed!==1){pm("AIの予定は「リアルタイム」のときに使います。");return}
  const now=Date.now(),day=dayKey(now);
  if(Math.abs(S.now-now)>60000){
@@ -1076,7 +1134,7 @@ async function ensurePlan(force){
    P.ids=P.ids.filter(id=>!ids.includes(id));P.q=P.q.filter(e=>!mine(e));
    const fixed=[...S.log.filter(e=>e.ai&&e.t>=mid),...P.q].filter(e=>!mine(e)&&e.w.some(id=>ids.includes(id))).map(e=>`${two(new Date(e.t).getHours())}:${two(new Date(e.t).getMinutes())} ${e.x}`);
    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:planPrompt(m,new Set(P.ids),fixed)})});
-   const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);
+   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("エラー "+r.status));
    const ev=parsePlan(j.text,m);
    if(S.plan!==P||S.speed!==1)break;
    S.log=S.log.filter(e=>e.t<mid||!(e.ai?mine(e):e.w.some(id=>ids.includes(id))));
@@ -1126,7 +1184,10 @@ function toFiles(){
  };
 }
 function fromFiles(d,l){
- l=l||{};const st=l.state||{};
+ l=l||{};
+ // 古い版が data.json に全部まとめて保存していた場合は、そこからログも読み込む
+ if(!l.log&&d.log)l={...l,log:d.log,plan:d.plan,mdone:d.mdone,now:d.now};
+ const st=l.state||{};
  const chars=(d.chars||[]).map(c=>{const o={...c,...(st[c.id]||{})};o.cur=o.cur||{end:Date.now(),icon:"",label:"",k:""};o.done=o.done||{};o.stat=o.stat||{m:70,e:80,h:60};return o});
  const R={now:l.now||Date.now(),speed:1,real:Math.max(d.real||0,l.real||0),chars,rels:d.rels||[],mem:d.mem||[],log:l.log||[],mdone:l.mdone||{}};
  if(l.plan)R.plan=l.plan;
@@ -1209,7 +1270,7 @@ function roMsg(R){
 }
 function roUi(){
  ["regen","clr","pause"].forEach(i=>$(i).hidden=true);$("sp").parentElement.hidden=true;
- syMsg("いまは閲覧のみです。編集や、行動の自動更新をするには、上の接続URLを入れてください。");
+ syMsg("いまは閲覧のみです。編集や、行動の自動更新をするには、右上の歯車の「つなぐ」で接続URLを入れてください。");
 }
 $("wu").addEventListener("change",()=>{
  if(RO){setTimeout(()=>location.reload(),60);return}
@@ -1262,7 +1323,7 @@ function isOut(c){const u=c.cur||{},k=u.k,i=u.icon;
  if(i==='🎯')return/散歩|ジョギング/.test(u.label||'');
  return OUTK.test(aiText(c).replace(/(出かけ|外出)[るよう]*(準備|支度|前)/g,''))}
 const pair=(c,d)=>(c.cur.end===d.cur.end&&c.cur.label===d.cur.label)||(c.cur.label||'').includes(d.n)||(d.cur.label||'').includes(c.n);
-function clusters(list){const g=[];list.forEach(c=>{const f=g.filter(x=>x.some(d=>pair(c,d)));if(!f.length)g.push([c]);else{f[0].push(c);for(let j=1;j<f.length;j++){f[0].push(...f[j]);g.splice(g.indexOf(f[j]),1)}}});return g}
+function clusters(list,fn){fn=fn||pair;const g=[];list.forEach(c=>{const f=g.filter(x=>x.some(d=>fn(c,d)));if(!f.length)g.push([c]);else{f[0].push(c);for(let j=1;j<f.length;j++){f[0].push(...f[j]);g.splice(g.indexOf(f[j]),1)}}});return g}
 const T={};let tt=0,last=performance.now(),acc=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ログの行のアイコン: 絵文字のかわりに、動きの種類ごとのドット絵を使う */
@@ -1286,10 +1347,10 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/100
  if(!calm&&!(typeof paused!=='undefined'&&paused))tt+=acc;acc=0;
  if(typeof S==='undefined'||!S||!S.chars)return;
  drawRoom();syncMouth();
-  document.querySelectorAll('canvas.lp:not([data-k])').forEach(cn=>{const k=logKey(cn.dataset);cn.dataset.k=k;const g=cn.getContext('2d');g.clearRect(0,0,13,14);g.drawImage(iconCv(k),0,0)});
+  document.querySelectorAll('canvas.lp:not([data-k])').forEach(cn=>{const k=logKey(cn.dataset);cn.dataset.k=k;const g=cn.getContext('2d');g.clearRect(0,0,13,15);g.drawImage(iconCv(k),0,0)});
   const nm=performance.now();
   document.querySelectorAll('canvas.av').forEach(cn=>{const c=byId(cn.dataset.id);if(!c)return;const sg=c.dot||('h'+c.hu);if(cn._t&&nm-cn._t<1000&&cn._s===sg)return;cn._t=nm;cn._s=sg;drawAv(cn,c)});
- document.querySelectorAll('canvas.pic').forEach(cn=>{const c=byId(cn.dataset.id);if(!c)return;const e=T[c.id],key=iconKey(c,animFor(c,e?tt-e.t0:0));if(cn.dataset.k!==key){cn.dataset.k=key;const g=cn.getContext('2d');g.clearRect(0,0,13,14);g.drawImage(iconCv(key),0,0)}});
+ document.querySelectorAll('canvas.pic').forEach(cn=>{const c=byId(cn.dataset.id);if(!c)return;const e=T[c.id],key=iconKey(c,animFor(c,e?tt-e.t0:0));if(cn.dataset.k!==key){cn.dataset.k=key;const g=cn.getContext('2d');g.clearRect(0,0,13,15);g.drawImage(iconCv(key),0,0)}});
  document.querySelectorAll('canvas.dot').forEach(cn=>{
   const pv=cn.dataset.id==='sel',c=pv?byId(sel):byId(cn.dataset.id);if(!c||cn.offsetParent===null)return;
   let a,t;
@@ -1377,13 +1438,37 @@ heart:['.........','.rr...rr.','rrrr.rrrr','rwrrrrrrr','rrrrrrrrr','.rrrrrrr.','
 idle:['..kkkkk..','.kyyyyyk.','kykyyykyk','kyyyyyyyk','kyyyyyyyk','kykyyykyk','kyykkkyyk','.kyyyyyk.','..kkkkk..']};
 const PAL={q:'#e58aa0',k:'#555a78',w:'#ffffff',y:'#f7d96b',o:'#e9a04a',r:'#e8606a',p:'#f2a0b8',b:'#6fb4ec',d:'#4f64b8',G:'#2f6a4a',m:'#8a5a2b',c:'#f2ece4',l:'#c9d3e0',s:'#ffd9b8'};
 const ICC={};
+let CUST={};
+function bubbleBase(framed){const c=document.createElement('canvas');c.width=13;c.height=15;const g=c.getContext('2d');
+ if(framed){/* 外枠13×13、内側11×11(9×9の絵が上下左右1マスずつ空いて真ん中に入る)。しっぽは下に2マス */
+ g.fillStyle=PAL.k;g.fillRect(0,0,13,13);[[0,0],[12,0],[0,12],[12,12]].forEach(([x,y])=>g.clearRect(x,y,1,1));
+ g.fillStyle='#fff';g.fillRect(1,1,11,11);[[1,1],[11,1],[1,11],[11,11]].forEach(([x,y])=>{g.fillStyle=PAL.k;g.fillRect(x,y,1,1)});
+ g.fillStyle='#fff';g.fillRect(4,12,1,1);g.fillStyle=PAL.k;g.fillRect(3,13,1,1);g.fillRect(5,13,1,1);g.fillRect(4,14,1,1);g.fillStyle='#fff';g.fillRect(4,13,1,1);
+ }
+ return c}
 function iconCv(key){if(!IMG[key])key='idle';if(ICC[key])return ICC[key];
- const c=document.createElement('canvas');c.width=13;c.height=14;const g=c.getContext('2d');
- g.fillStyle=PAL.k;g.fillRect(0,0,13,12);[[0,0],[12,0],[0,11],[12,11]].forEach(([x,y])=>g.clearRect(x,y,1,1));
- g.fillStyle='#fff';g.fillRect(1,1,11,10);[[1,1],[11,1],[1,10],[11,10]].forEach(([x,y])=>{g.fillStyle=PAL.k;g.fillRect(x,y,1,1)});
- g.fillStyle='#fff';g.fillRect(4,11,1,1);g.fillStyle=PAL.k;g.fillRect(3,12,1,1);g.fillRect(5,12,1,1);g.fillRect(4,13,1,1);g.fillStyle='#fff';g.fillRect(4,12,1,1);
+ if(CUST[key]){ICC[key]=CUST[key];return CUST[key]}
+ const c=bubbleBase(true),g=c.getContext('2d');
  IMG[key].forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.'){g.fillStyle=PAL[ch];g.fillRect(2+x,2+y,1,1)}}));
  ICC[key]=c;return c}
+/* ===== ふきだしのアイコン:自作の絵(9×9×19個を横に並べた画像)を標準にしている ===== */
+const BUILTIN_ICONS='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKsAAAAJCAYAAABNPNz8AAAEU0lEQVRYCb1YTWhdRRS+VySodFUEFyJESih2UQVBUES7FKEEGwi2gl0oBFdmESIhm7cJYsgiXYnbQoMEopRCCa5ikRa6al1YSghGREQQV2LEzfV+c+eb9815M/PuS9GBeefvOz/33vPOnffq2Q93q9Ka+muvZP7fbf88de5YOTdXTyf9lle/qNbXFrK2pMEotz4/YTSteNDuU0P1pY/+HAoF7pM3pgvWzvTiK79nMZc2+uVZ//tONsYkhsWTK0X45h+fFu00Lj/xKtksfdxbGoOojayiYks49bE8Y8BfecVRrzrNp3bVK95irGyxrCcVT33pl8LBBmzORjsoVw6rOUuYnA3x+8boUwvy9Lm2XD2shXGQM4UlLrKzWekwtpDta8Nvyvx7K+PwSGZXwxjwV74Fsg7n8+5gMfh+OdgM/CMwUXxMVb94HY6KnnZHdep9duswsnmhaSdq3U5U5mHcEez2lbmgm/94J4sLoHSTNG56H2QbqNGp3073Pnkk5cQs4mOl8jTTO3vOeDh3jrgUNlszmzXl5ALLR2gs6tBox2nYm7u3GaL64cGP1eFPvwZZmQszzzjxq/3fVJ3j9QawWQJ2ce0h+Agz1Vkb35y0kWqMRhsVbpDbhgW2xiveNwV80LBcLoYcAVzstQ+66yJoDGUdzleOAF2jwhnHjdGGjR46YKiRDYvXbs+jgMsLf1nU1XjNjzsKiF/VNqqKlnf3ebDxczVYerIabBxF9/kxj2ZyUPI2UB+ZvjnqYrz91msVNtaZF54PvFPIB5q00Kh4iNziFbG084FHRgpoPN1ez2twop2kKvtG1SZlaNCoaTBRZ86+Xu1//51iJuWHjUrP7nzcbC0Nz8942NhYytOlJ7X3MJKlUaP71ca28rhGdeV8/UvXqBDQsJC52KxaAHgkctv+oJm7PF9xM4hQ+GLlqDNimmJjKe8U5oPT1aghhhoTNqr6YKqXFxaiPXv+TfoHmpqsNPrJidd/arnJ6w11+8p3LBrWLsnBuhXCewpdLdO7w3TTvNYfWO88+5x74ADgwUM+xmItoFhW7rTt5/vLLwWejDSz1k8zaK0/rjhR+eWCzKXHAOpAERhF1f/FvwFHt75BDreUp07pmMmq0NTNsDorq3/gr9/4NvBkdJJSRyrnQnfPqG+pk/3rV9RFFj7Zdf/u05U/CqBheWYF3l5bjWPK1sXhpPXX4HDmCGB9NT9tWpfTSSM6/NX1e65hQTMLfiNxBIsvdvQmCoOgBdWZv66igNKwqmcOXgzlcVRjlIpXHGPWdtLT0FLF1/6vqqBrz6wjuQrXlbomxFJ9kKVZWQ5/aFHGWTHwLRPq8koX10xWmDSfh1ZsVsqhDih0snqA5grxTLMmMUwgceAf5TMNm4yT+PsqiqGTVXIxfai5NFkJVhocVTkhb2NYmeFyetotTeGtzsqMkdPTDmoxVi5h1ZaKNald8aU6+uSaFFPKV7I9cs3/AhfFhQn2D3JlAAAAAElFTkSuQmCC';
+const IKEYS=Object.keys(IMG);
+function sheetToBubbles(im){
+ const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+ if(h%9||w%h)return null;
+ const k=h/9,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+ const d=g.getImageData(0,0,w,h).data,n=Math.min(IKEYS.length,Math.round(w/h)),out={};
+ for(let i=0;i<n;i++){
+  const c=bubbleBase(true),cg=c.getContext('2d');let any=false;
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){const o=((y*k+(k>>1))*w+i*h+x*k+(k>>1))*4;if(d[o+3]>=128){any=true;cg.fillStyle='rgb('+d[o]+','+d[o+1]+','+d[o+2]+')';cg.fillRect(2+x,2+y,1,1)}}
+  if(any)out[IKEYS[i]]=c}
+ return out}
+function loadIcons(){const im=new Image();im.onload=()=>{const o=sheetToBubbles(im);if(o){CUST=o;for(const k in ICC)delete ICC[k];document.querySelectorAll('canvas.pic').forEach(cn=>delete cn.dataset.k)}};im.src=BUILTIN_ICONS}
+try{localStorage.removeItem('mm_icons')}catch(e){}
+const gd=q('gearp');q('gear').onclick=()=>gd.showModal();q('gclose').onclick=()=>gd.close();
+gd.addEventListener('click',e=>{if(e.target===gd)gd.close()});
+loadIcons();
 function iconKey(c,a){const u=c.cur||{};if(['idle','nod','wave','cheer'].includes(a)&&(u.k==='meet'||(u.label&&S.chars.some(d=>d!==c&&u.label.includes(d.n)))))return'heart';return a}
 function scene(cv,kind,title,groups,emptyMsg){
  const g=cv.getContext('2d'),W=cv.width,H=cv.height,td=tod(),FY=Math.round(H*.62);
@@ -1392,24 +1477,23 @@ function scene(cv,kind,title,groups,emptyMsg){
  pill(g,title);
  const m=groups.length,ink=td.d?'#fff':'#343a36';g.textAlign='center';
  if(!m){g.font='700 19px '+FONT;g.fillStyle=ink;g.fillText(emptyMsg,W/2,H*.52);return''}
- let s=1;for(const x of[3,2,1])if(groups.every(r=>(r.length-1)*.8*48*x+48*x*.9<=W/m)){s=x;break}
+ let s=1;for(const x of[3,2,1])if(groups.every(r=>(r.length-1)*.55*48*x+48*x*.9<=W/m)){s=x;break}
  const sz=48*s,feet=FY+(H-FY)*.62;
  groups.forEach((gr,j)=>gr.forEach((c,k)=>{
   const a=animFor(c,tt),e=T[c.id];if(!e||e.a!==a)T[c.id]={a,t0:tt};const t=tt-T[c.id].t0;
   Dot.draw(c,a,t,scx,true);
-  let cx=W*(j+.5)/m+(k-(gr.length-1)/2)*.8*sz,flip=false;
-  if(gr.length===1&&(a==='walk'||a==='run')){const sp=a==='run'?1.6:.7,ph=tt*sp+j*1.9,r=Math.max(0,W/m/2-sz*.45);cx+=Math.sin(ph)*r;flip=Math.cos(ph)<0}
+  let cx=W*(j+.5)/m+(k-(gr.length-1)/2)*.55*sz,flip=false;
   const x=Math.round(cx-sz/2),y=Math.round(feet-sz*45/48);
   {const hw=Math.round(sz*.28/PX),sx=Math.round(cx/PX)*PX,sy=Math.round(feet/PX)*PX;g.fillStyle='rgba(0,0,0,.16)';g.fillRect(sx-Math.round(hw*.6)*PX,sy-PX,Math.round(hw*1.2)*PX,PX);g.fillRect(sx-hw*PX,sy,hw*2*PX,PX);g.fillRect(sx-Math.round(hw*.6)*PX,sy+PX,Math.round(hw*1.2)*PX,PX)}
   g.save();if(flip){g.translate(cx*2,0);g.scale(-1,1)}g.drawImage(sc,x,y,sz,sz);g.restore();
-  {const u=s,iw=13*u,ih=14*u;g.drawImage(iconCv(iconKey(c,a)),Math.round(Math.min(W-iw-4,cx+sz*.1)),Math.max(2,Math.round(y-ih*.85)),iw,ih)}
+  {const u=s,iw=13*u,ih=15*u;g.drawImage(iconCv(iconKey(c,a)),Math.round(Math.min(W-iw-4,cx+sz*.1)),Math.max(2,Math.round(y-ih*.85)),iw,ih)}
   g.textAlign='center';g.fillStyle=ink;g.font='700 17px '+FONT;g.fillText(c.n,cx,Math.min(H-8,feet+sz*.17+10))}));
  return groups.flat().map(c=>c.n+':'+(c.cur.label||'')).join('、')}
 function drawRoom(){
  const cv=q('room'),co=q('outside');if(!cv||cv.offsetParent===null||typeof S==='undefined'||!S.chars)return;
  const all=home==='all',L=all?S.chars:(typeof homeOf==='function'&&homeOf(home))||[];if(!L.length)return;
  const cl=clusters(S.chars.filter(isOut)).filter(r=>r.some(c=>L.includes(c)));
- const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),L.filter(c=>!isOut(c)).map(c=>[c]),'みんなお出かけ中です');
+ const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(L.filter(c=>!isOut(c)),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です');
  const b=scene(co,'o','🌳 おでかけ',cl,'お出かけ中の人はいません');
  const lab='おうち:'+a+' / おでかけ:'+b;if(cv.dataset.l!==lab){cv.dataset.l=lab;cv.setAttribute('aria-label','おうちの様子 '+a);co.setAttribute('aria-label','おでかけ中の様子 '+b)}}
 let lastSel=null;
