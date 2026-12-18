@@ -153,6 +153,10 @@ canvas.dot{width:88px;height:88px;flex:none;image-rendering:pixelated;background
 .dedit h2{border:0!important;margin:10px 0 0!important}.dedit small{color:var(--sub);font-size:12px;line-height:1.6}
 .pvr{display:flex;gap:12px;align-items:center}
 .dedit input[type=file]{width:100%}
+canvas.av{display:block;width:32px;height:32px;border-radius:10px;image-rendering:pixelated;background:var(--c);box-shadow:none}
+.e canvas.pic{display:block;margin:0}
+input[type=color]{padding:2px;width:56px;height:36px;min-height:0;cursor:pointer}
+.cr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -179,6 +183,7 @@ canvas.dot{width:88px;height:88px;flex:none;image-rendering:pixelated;background
 <div class="row" id="chips"></div>
 <div class="f">
 <label>名前<input id="n"></label>
+<label>キャラのカラー(ログ・カード・ドット絵の服の色に使います)<input type="color" id="ccol"></label>
 <label>職業・立場<input id="job" placeholder="未設定"></label>
 <label>趣味(読点かカンマ区切り)<input id="hob"></label>
 <label>好きな食べ物(区切り)<input id="food"></label>
@@ -218,6 +223,8 @@ canvas.dot{width:88px;height:88px;flex:none;image-rendering:pixelated;background
 <p class="sub" style="color:var(--sub);font-size:12px;margin:0">AIで読み取るには「つなぐ」でWorkerを設定します。つないでいない場合は「依頼文をコピー」を使います。</p>
 <label>ココフォリアのログ(HTML)<input type="file" id="lf" accept=".html,.htm"></label>
 <label>キャラ<select id="ls"></select></label>
+<div class="cr"><label style="display:flex;gap:6px;align-items:center">ログの名前の色 <input type="color" id="lcol"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lcuse" checked>「キャラに反映」でカラーも反映する</label></div>
+<div class="row"><button id="apall">名前が同じキャラのカラーを、ログからまとめて反映</button></div>
 <div class="row"><button id="go" class="p">AIで読み取る</button><button id="cp">依頼文をコピー</button></div>
 <label>AIの返事(コピー&貼り付けの場合)<textarea id="ans" rows="3"></textarea></label>
 <div class="row"><button id="rd">返事を読み込む</button></div>
@@ -697,7 +704,15 @@ function sky(t){
  if(h<18.5)return "linear-gradient(160deg,#e08a5c,#f2c46d)";
  return "linear-gradient(160deg,#5a3f7a,#d9707a)";
 }
-const col=c=>`--c:hsl(${c.hu} 55% 50%)`;
+const HEX=/^#[0-9a-f]{6}$/i;
+const col=c=>`--c:${HEX.test(c.color||"")?c.color:`hsl(${c.hu} 55% 50%)`}`;
+const hslHex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0")};return"#"+f(0)+f(8)+f(4)};
+const effHex=c=>HEX.test(c.color||"")?c.color.toLowerCase():hslHex(c.hu,55,50);
+// 色から色相を出す(灰色に近い色のときは null)
+function hueOf(hex){const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<.08)return null;
+ let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=Math.round(h*60);return (h+360)%360}
+// キャラの色を決める(ドット絵の服の色も、この色相に合わせる)
+function setColor(c,hex){hex=String(hex).toLowerCase();if(!HEX.test(hex))return false;c.color=hex;const h=hueOf(hex);if(h!==null)c.hu=h;return true}
 function houses(){
  const seen=new Set(),out=[];
  S.chars.forEach(c=>{
@@ -732,7 +747,7 @@ function render(){
  if($("hs").dataset.h!==op){$("hs").dataset.h=op;$("hs").innerHTML=op}
  $("hs").value=cur?cur[0].id:"all";
  const html=(cur||S.chars).map(c=>{
-  return `<div class="card${filt===c.id?" on":""}" data-id="${c.id}" style="${col(c)}"><div class="hd"><span class="av">${esc([...c.n][0]||"")}</span><b>${esc(c.n)}</b><small>${esc(c.job)}</small></div><div class="dr"><canvas class="dot" width="48" height="48" data-id="${c.id}" role="img"></canvas><div class="act"><canvas class="pic" data-id="${c.id}" width="13" height="14" aria-hidden="true"></canvas>${esc(c.cur.label)}</div></div>${meters(c)}${bonds(c)}</div>`}).join("");
+  return `<div class="card${filt===c.id?" on":""}" data-id="${c.id}" style="${col(c)}"><div class="hd"><canvas class="av" data-id="${c.id}" width="32" height="32" role="img" aria-label="${esc(c.n)}"></canvas><b>${esc(c.n)}</b><small>${esc(c.job)}</small></div><div class="dr"><canvas class="dot" width="48" height="48" data-id="${c.id}" role="img"></canvas><div class="act"><canvas class="pic" data-id="${c.id}" width="13" height="14" aria-hidden="true"></canvas>${esc(c.cur.label)}</div></div>${meters(c)}${bonds(c)}</div>`}).join("");
  // 中身が変わった時だけ書き換える(毎秒の再描画でフォーカスが外れないように)
  if($("cards").dataset.h!==html){$("cards").dataset.h=html;$("cards").innerHTML=html}
  if(S._new){renderLog(true);S._new=false}
@@ -747,7 +762,7 @@ function renderLog(anim){
   const d=new Date(e.t),k=`${d.getMonth()+1}月${d.getDate()}日`;
   if(k!==prev){html+=`<div class="day">${k}</div>`;prev=k}
   const dots=e.w.map(id=>byId(id)).filter(Boolean).map(c=>`<i class="dt" style="${col(c)}"></i>`).join("");
-  html+=`<div class="e${anim&&e.t>seen?" new":""}"><time>${two(d.getHours())}:${two(d.getMinutes())}</time><span>${e.i}</span><div>${dots}${esc(e.x)}</div></div>`;
+  html+=`<div class="e${anim&&e.t>seen?" new":""}"><time>${two(d.getHours())}:${two(d.getMinutes())}</time><span><canvas class="pic lp" width="13" height="14" data-i="${esc(e.i||"")}" data-l="${esc(e.l||"")}" data-ek="${esc(e.k||"")}" data-x="${esc((e.x||"").slice(0,100))}" role="img" aria-label="${esc(e.l||"")}"></canvas></span><div>${dots}${esc(e.x)}</div></div>`;
  });
  el.innerHTML=html;S.seen=S.log.length?S.log[S.log.length-1].t:0;
 }
@@ -770,7 +785,7 @@ function readRh(old){
 }
 function setForm(){
  const c=byId(sel);if(!c)return;
- $("n").value=c.n;$("job").value=c.job;$("hob").value=c.hob.join("、");$("food").value=c.food.join("、");$("tr").value=c.tr.join("、");lockAd(c.no);rhForm(rh(c));
+ $("n").value=c.n;$("ccol").value=effHex(c);$("job").value=c.job;$("hob").value=c.hob.join("、");$("food").value=c.food.join("、");$("tr").value=c.tr.join("、");lockAd(c.no);rhForm(rh(c));
 }
 function renderSet(){
  if(!byId(sel))sel=S.chars[0]?S.chars[0].id:null;
@@ -830,6 +845,7 @@ $("upd").onclick=()=>{
  const c=byId(sel);if(!c)return;
  const hb=split($("hob").value),fd=split($("food").value),tr=split($("tr").value);
  c.n=$("n").value.trim()||"名無し";c.job=$("job").value.trim();
+  {const nc=$("ccol").value;if(nc&&nc.toLowerCase()!==effHex(c))setColor(c,nc)}
  c.hob=hb;c.food=fd;c.tr=tr;if(c.job&&!isMinor(c.job))c.no=$("ad").checked;
   const before=JSON.stringify(rh(c)),r=readRh(rh(c));
   if(toMin(r.wake)===toMin(r.bed)){$("rhm").textContent="起きる時間と寝る時間は、別の時刻にしてください。";return}
@@ -888,8 +904,20 @@ function own(c,a){
 }
 let lines={};
 const msg=t=>$("msg").textContent=t;
+let lcols={};
+const norm=t=>String(t||"").replace(/[\s　]/g,"");
+// 発言者ごとに、いちばんよく使われている名前の色を選ぶ(灰色・白は他にあれば後回し)
+function pickColors(cc){
+ const GRAY=/^#(e0e0e0|888888|ffffff|cccccc|9e9e9e)$/,o={};
+ for(const n in cc){const l=Object.entries(cc[n]).sort((a,b)=>b[1]-a[1]);const best=l.find(x=>!GRAY.test(x[0]))||l[0];if(best)o[n]=best[0]}
+ return o;
+}
 function parseLog(h){
- const d=new DOMParser().parseFromString(h,"text/html"),out={};
+ const d=new DOMParser().parseFromString(h,"text/html"),out={},cc={};
+ const cnt=(n,c)=>{c=String(c||"").toLowerCase();if(n&&HEX.test(c)){cc[n]=cc[n]||{};cc[n][c]=(cc[n][c]||0)+1}};
+ d.querySelectorAll("article.message").forEach(a=>cnt(a.dataset.speaker,a.dataset.speakerColor));
+ d.querySelectorAll("p").forEach(p=>{const x=p.querySelectorAll("span"),m=/color:\s*(#[0-9a-f]{6})/i.exec(p.getAttribute("style")||"");if(x.length>2&&m)cnt(x[1].textContent.trim(),m[1])});
+ lcols=pickColors(cc);
  const add=(n,t)=>{if(!n||!t||/CCB|\d[dD]\d|＞/.test(t))return;const q=t.match(/「[^」]*」/g);(out[n]=out[n]||[]).push(q?q.join(""):t.slice(0,80))};
  d.querySelectorAll('article.message[data-channel="main"]').forEach(a=>add(a.dataset.speaker,a.querySelector(".message-text")?.textContent.trim()));
  if(!Object.keys(out).length)d.querySelectorAll("p").forEach(p=>{const x=p.querySelectorAll("span");if(x.length>2&&/main|メイン/.test(x[0].textContent))add(x[1].textContent.trim(),x[2].textContent.trim())});
@@ -922,7 +950,17 @@ $("lf").onchange=async e=>{
  lines=parseLog(await f.text());
  const names=Object.keys(lines).sort((a,b)=>lines[b].length-lines[a].length);
  $("ls").innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}(${lines[n].length}件)</option>`).join("");
- msg(names.length?"キャラを選んでください。":"メインタブの発言が見つかりませんでした。");
+ showLcol();
+ const nc=Object.keys(lcols).length;
+ msg(names.length?"キャラを選んでください。"+(nc?"(名前の色を"+nc+"人分読み取りました)":""):"メインタブの発言が見つかりませんでした。");
+};
+const lcolOf=n=>lcols[n]||lcols[Object.keys(lcols).find(k=>norm(k)===norm(n))]||"";
+function showLcol(){const n=$("ls").value,c=lcolOf(n);$("lcol").value=c||"#888888";$("lcol").dataset.has=c?"1":""}
+$("ls").onchange=showLcol;$("lcol").oninput=()=>{$("lcol").dataset.has="1"};
+$("apall").onclick=()=>{
+ let k=0;S.chars.forEach(c=>{const x=lcolOf(c.n);if(x&&setColor(c,x))k++});
+ if(!k){msg("名前が同じキャラが、ログの中に見つかりませんでした。");return}
+ all();renderSet();msg(k+"人のカラーをログから反映しました。");
 };
 try{let u=localStorage.getItem("mm_url")||"",pw=localStorage.getItem("mm_pass");
  // 以前の「URL」と「合言葉」を1つにまとめる
@@ -943,11 +981,12 @@ $("go").onclick=async()=>{
 };
 $("ap").onclick=()=>{
  const n=$("ls").value.trim()||(byId(sel)||{}).n,tr=split($("rt2").value),hb=split($("rh").value);
- const acts=$("ra2").value.split("\n").map(x=>x.trim()).filter(Boolean);
- if(!n||(!tr.length&&!acts.length)){msg("反映する内容がありません。");return}
- let c=S.chars.find(c=>c.n===n);
+ const acts=$("ra2").value.split("\n").map(x=>x.trim()).filter(Boolean),useC=$("lcuse").checked&&$("lcol").dataset.has==="1";
+ if(!n||(!tr.length&&!acts.length&&!useC)){msg("反映する内容がありません。");return}
+ let c=S.chars.find(c=>c.n===n)||S.chars.find(c=>norm(c.n)===norm(n));
  if(!c)c=addChar({n,job:"",hob:[],food:[],tr:[]});
  if(tr.length)c.tr=tr;if(hb.length)c.hob=hb;if(acts.length)c.acts=acts;
+ if(useC)setColor(c,$("lcol").value);
  sel=c.id;stepTo();all();msg(n+"に反映しました。");
 };
 // ---- 一日の予定をAIでまとめて作り、時刻が来たら表示する ----
@@ -1226,10 +1265,30 @@ const pair=(c,d)=>(c.cur.end===d.cur.end&&c.cur.label===d.cur.label)||(c.cur.lab
 function clusters(list){const g=[];list.forEach(c=>{const f=g.filter(x=>x.some(d=>pair(c,d)));if(!f.length)g.push([c]);else{f[0].push(c);for(let j=1;j<f.length;j++){f[0].push(...f[j]);g.splice(g.indexOf(f[j]),1)}}});return g}
 const T={};let tt=0,last=performance.now(),acc=0;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ログの行のアイコン: 絵文字のかわりに、動きの種類ごとのドット絵を使う */
+const LOGK={'🍱':'eat','🍞':'eat','🍽️':'eat','🍚':'eat','💕':'heart','💞':'heart','🤝':'heart','🏡':'heart','🌹':'heart','👋':'wave','🏠':'sit'};
+function logKey(d){const i=d.i,l=d.l,k=d.ek,x=d.x||'';
+ if(k==='sleep')return'sleep';if(k==='meal')return'eat';
+ if(LOGK[i])return LOGK[i];if(i==='🎯')return HOB[l]||'idle';if(IC[i])return IC[i];
+ for(const[r,a]of KW)if(r.test(x))return a;
+ return k==='meet'?'heart':(KIND[k]||'idle')}
+/* キャラのアイコン: そのキャラのドット絵の顔まわりを切り出す */
+const avs=document.createElement('canvas');avs.width=avs.height=48;const avx=avs.getContext('2d',{willReadFrequently:true});
+function drawAv(cn,c){
+ Dot.draw(c,'idle',0,avx,true);
+ const d=avx.getImageData(0,0,48,48).data;let x0=48,x1=-1,y0=48;
+ for(let y=0;y<48;y++)for(let x=0;x<48;x++)if(d[(y*48+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y}
+ const g=cn.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cn.width,cn.height);
+ if(x1<0)return;
+ const side=Math.min(48,Math.max(x1-x0+1,24)),sx=Math.max(0,Math.min(48-side,Math.round((x0+x1+1)/2-side/2))),sy=Math.max(0,Math.min(48-side,y0-1));
+ g.drawImage(avs,sx,sy,side,side,0,0,cn.width,cn.height)}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/1000);last=n;acc+=dt;if(acc<1/30)return;
  if(!calm&&!(typeof paused!=='undefined'&&paused))tt+=acc;acc=0;
  if(typeof S==='undefined'||!S||!S.chars)return;
  drawRoom();syncMouth();
+  document.querySelectorAll('canvas.lp:not([data-k])').forEach(cn=>{const k=logKey(cn.dataset);cn.dataset.k=k;const g=cn.getContext('2d');g.clearRect(0,0,13,14);g.drawImage(iconCv(k),0,0)});
+  const nm=performance.now();
+  document.querySelectorAll('canvas.av').forEach(cn=>{const c=byId(cn.dataset.id);if(!c)return;const sg=c.dot||('h'+c.hu);if(cn._t&&nm-cn._t<1000&&cn._s===sg)return;cn._t=nm;cn._s=sg;drawAv(cn,c)});
  document.querySelectorAll('canvas.pic').forEach(cn=>{const c=byId(cn.dataset.id);if(!c)return;const e=T[c.id],key=iconKey(c,animFor(c,e?tt-e.t0:0));if(cn.dataset.k!==key){cn.dataset.k=key;const g=cn.getContext('2d');g.clearRect(0,0,13,14);g.drawImage(iconCv(key),0,0)}});
  document.querySelectorAll('canvas.dot').forEach(cn=>{
   const pv=cn.dataset.id==='sel',c=pv?byId(sel):byId(cn.dataset.id);if(!c||cn.offsetParent===null)return;
