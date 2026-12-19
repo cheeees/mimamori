@@ -1565,9 +1565,17 @@ function drawAv(cn,c){
  if(x1<0)return;
  const side=Math.min(48,Math.max(x1-x0+1,24)),sx=Math.max(0,Math.min(48-side,Math.round((x0+x1+1)/2-side/2))),sy=Math.max(0,Math.min(48-side,y0-1));
  g.drawImage(avs,sx,sy,side,side,0,0,cn.width,cn.height)}
+/* 診断表示:URLの末尾に ?debug を付けて開くと、左下に「動きの切り替え回数/秒」などが出る */
+const DBG=/[?&]debug/.test(location.search),dbgN={};let dbgEl=null,dbgT=0,dbgF=0;
+function dbgR(c){if(DBG)dbgN[c.id]=(dbgN[c.id]||0)+1}
+function dbgShow(n){dbgF++;if(n-dbgT<1000)return;
+ if(!dbgEl){dbgEl=document.createElement('pre');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.75);color:#fff;font:11px/1.4 monospace;max-width:94vw;white-space:pre-wrap;pointer-events:none';document.body.appendChild(dbgEl)}
+ dbgEl.textContent='fps '+dbgF+' / 閲覧モード '+(typeof RO!=='undefined'&&RO)+'\n'+S.chars.map(c=>c.n+' '+animFor(c,tt)+' 切替'+(dbgN[c.id]||0)+'回/秒 '+(c.cur.k||'-')+' '+(c.cur.icon||'')+(c.cur.at?' 家':'')).join('\n');
+ for(const k in dbgN)delete dbgN[k];dbgF=0;dbgT=n}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/1000);last=n;acc+=dt;if(acc<1/30)return;
  if(!calm&&!(typeof paused!=='undefined'&&paused))tt+=acc;acc=0;
  if(typeof S==='undefined'||!S||!S.chars)return;
+ if(DBG)dbgShow(n);
  drawRoom();syncMouth();
   document.querySelectorAll('canvas.lp:not([data-k])').forEach(cn=>{const k=logKey(cn.dataset);cn.dataset.k=k;const g=cn.getContext('2d');g.clearRect(0,0,13,15);g.drawImage(iconCv(k),0,0)});
   const nm=performance.now();
@@ -1577,7 +1585,7 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/100
   const pv=cn.dataset.id==='sel',c=pv?byId(sel):byId(cn.dataset.id);if(!c||cn.offsetParent===null)return;
   let a,t;
   if(pv){const L=Dot.ANIMS;a=L[Math.floor(tt/4)%L.length][0];t=tt%4}
-  else{a=animFor(c,tt);const e=T[c.id];if(!e||e.a!==a)T[c.id]={a,t0:tt};t=tt-T[c.id].t0}
+  else{a=animFor(c,tt);const e=T[c.id];if(!e||e.a!==a){T[c.id]={a,t0:tt};dbgR(c)}t=tt-T[c.id].t0}
   Dot.draw(c,a,t,cn.getContext('2d'));
   if(pv)q('dotnm').textContent=Dot.ANIMS[Math.floor(tt/4)%Dot.ANIMS.length][1]
   else cn.setAttribute('aria-label',c.n+'のドット絵:'+(c.cur.label||''))})}
@@ -1702,7 +1710,7 @@ function scene(cv,kind,title,groups,emptyMsg){
  let s=1;for(const x of[3,2,1])if(groups.every(r=>(r.length-1)*.55*48*x+48*x*.9<=W/m)){s=x;break}
  const sz=48*s,feet=FY+(H-FY)*.62;
  groups.forEach((gr,j)=>gr.forEach((c,k)=>{
-  const a=animFor(c,tt),e=T[c.id];if(!e||e.a!==a)T[c.id]={a,t0:tt};const t=tt-T[c.id].t0;
+  const a=animFor(c,tt),e=T[c.id];if(!e||e.a!==a){T[c.id]={a,t0:tt};dbgR(c)}const t=tt-T[c.id].t0;
   Dot.draw(c,a,t,scx,true);
   let cx=W*(j+.5)/m+(k-(gr.length-1)/2)*.55*sz,flip=false;
   const x=Math.round(cx-sz/2),y=Math.round(feet-sz*45/48);
