@@ -209,7 +209,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 <div class="wd" role="group" aria-label="仕事・学校がある曜日"><span>仕事・学校がある曜日</span></div>
 <p class="sub" style="color:var(--sub);font-size:12px;margin:0">起きる・寝る時間は、日によって少しずつ前後します。仕事・学校のない日は、ゆっくり寝て遅めに起き、休みの前の夜は夜ふかしになります。</p>
 <div id="rhm" role="status"></div>
-<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ad">このキャラは夜のイベントを起こさない</label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ad">このキャラは夜・昼のイベントを起こさない</label>
 <div class="row"><button id="upd" class="p">この内容で更新</button><button id="rnd">ランダムに入れ替え</button><button id="del">削除</button></div>
 <div class="row"><button id="aigen">AIでこのキャラの行動文を増やす</button></div>
 <div class="dedit"><details class="ds" id="actbox"><summary>行動文<span id="actn" style="font-weight:400;color:var(--sub);margin-left:8px"></span></summary>
@@ -264,6 +264,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 </div>
 <h2>ログ・予定</h2>
 <div class="f">
+<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="aipl">AIで一日の予定を作る(うまくいかないときはオフ。オフでもアプリが会う約束を自動で組みます)</label>
 <div class="row"><button type="button" id="clr">ログを消す</button><button type="button" id="regen">今日の予定を作り直す</button></div>
 <div><span id="pm" role="status"></span></div>
 </div>
@@ -440,7 +441,7 @@ const TR=["のんびり屋","きれい好き","好奇心旺盛","照れ屋","マ
 const TYPES=["恋人","同棲","友人","家族","知人","ルームメイト"];
 const TI={恋人:"💕",同棲:"💞",友人:"🤝",家族:"🏡",知人:"👋",ルームメイト:"🏠"};
 const COH=["同棲","ルームメイト"];
-const PROB={恋人:.45,友人:.18,家族:.12,知人:.06};
+const PROB={恋人:.6,友人:.25,家族:.12,知人:.07};/* 1日にその二人が会う確率の目安 */
 const T={
 wake:["{n}が起きた。寝ぐせがすごいことになっている。","{n}はカーテンを開けて朝日を浴びた。","{n}は二度寝の誘惑と戦っている。","{n}はアラームを止めて、もう少しだけ布団にしがみついた。","{n}は大きなあくびをしながら洗面所へ向かった。","{n}は目覚めてすぐ、今日の予定を思い浮かべている。","{n}は窓を開けて朝の空気を吸い込んだ。"],
 bf:["{n}は朝ごはんにトーストを焼いた。","{n}は{food}を朝から食べたい気分らしい。","{n}はぼんやりしながら朝ごはんを食べている。","{n}はコーヒーを入れてひと息ついた。","{n}は冷蔵庫の中身と相談して朝ごはんを決めた。","{n}は朝ごはんを食べながらニュースを眺めている。"],
@@ -464,6 +465,7 @@ wk2b:["{n}は{job}で少し手こずっているみたい。","{n}は{job}がひ
 out2:["{n}は{hobby}のついでに散歩に出かけた。","{n}は近所のお店をのぞいている。","{n}は寄り道をしながら歩いている。","{n}は気になっていた雑貨屋に入ってみた。"],
 sl:["{n}は電気を消して眠りについた。","{n}は布団にもぐった。おやすみなさい。","{n}は{hobby}のことを考えながら眠りに落ちた。","{n}は枕に顔をうずめてすぐ寝息をたてはじめた。"]};
 const NIGHT=["{a}と{b}は明かりを落として、甘い夜を過ごした。ここから先は見守りをお休みします。","{a}は{b}を抱き寄せて、長いキスをした。……そっとカーテンを閉めておこう。","{a}と{b}は同じ布団にもぐりこんだ。今夜はなかなか眠らないようだ。","{a}が{b}の耳元で何かささやくと、{b}は顔を赤くしてうなずいた。二人は寝室へ消えていった。","{a}と{b}は肌を寄せ合って、二人きりの時間を過ごしている。"];
+const NOON=["{a}と{b}は昼間なのにカーテンを閉めて、二人きりの時間を過ごしている。ここから先は見守りをお休みします。","{a}は{b}の手を取って、寝室へ連れていった。……お昼だけど、まあいいか。","{a}と{b}は明るいうちから寄り添って、ゆっくりと甘い時間を過ごした。","{b}が「まだ昼だよ」と笑うと、{a}は{b}を抱き寄せた。そっとドアを閉めておこう。","{a}と{b}はお昼寝のつもりが、なかなか眠らないようだ。"];
 const isMinor=job=>/(高校|中学|小学)(生|[0-9一二三四五六]年)|高専生|女子高生|男子高生|高[1-3一二三]|中[1-3一二三]|J[KC]|園児|児童|生徒|幼児|(^|[^0-9])(1[0-7]|[1-9])(歳|才)/.test(String(job).normalize("NFKC"));
 // 職業が空欄の間は年齢がわからないので、夜のイベントは起こさない
 const canNight=c=>!c.no&&!!c.job&&!isMinor(c.job);
@@ -476,7 +478,11 @@ const say=(list,c,o)=>{
  c.rc.push(t);if(c.rc.length>16)c.rc.shift();
  return fill(t,c,o);
 };
-const FREQ={なし:0,少なめ:.1,ふつう:.3,多め:.8};
+const FREQ={なし:0,少なめ:.1,ふつう:.3,多め:.8,とても多め:1};
+// 昼の二人の時間:同じ頻度設定を元にした確率(約束の日用/同棲の1ステップ用)
+const FREQD={なし:0,少なめ:.02,ふつう:.06,多め:.15,とても多め:.3};
+const relF=(a,b)=>{const r=S.rels.find(r=>(r.a===a.id&&r.b===b.id)||(r.a===b.id&&r.b===a.id));return r&&r.f in FREQD?r.f:"ふつう"};
+const freqDOf=(a,b)=>FREQD[relF(a,b)];
 const freqOf=(a,b)=>{const r=S.rels.find(r=>(r.a===a.id&&r.b===b.id)||(r.a===b.id&&r.b===a.id));return FREQ[r&&r.f]??FREQ.ふつう};
 const lockAd=no=>{const j=$("job").value.trim(),m=!j||isMinor(j);$("ad").disabled=m;$("ad").checked=m||!!no};
 const GEN=["{n}は{h}の時間。夢中になっている。","{n}は{h}をしている。ずいぶん楽しそうだ。","{n}は{h}で新しいことを試している。","{n}は{h}に没頭して時間を忘れている。"];
@@ -697,30 +703,127 @@ function extra2(c,tx){
  }
  return tx;
 }
-const isFree=(o,st)=>!planned(o.id,st)&&o.cur.end<=st+45*60000&&!["sleep","work","meet"].includes(o.cur.k)&&!busyAt(o,st);
+const soon=(o,st)=>{const q=myAp(o,st);return !!q&&q.s===0&&q.t0<st+75*60000};
+const isFree=(o,st)=>!planned(o.id,st)&&o.cur.end<=st+45*60000&&!["sleep","work","meet"].includes(o.cur.k)&&!busyAt(o,st)&&!soon(o,st);
+// ---- 会う約束(アプリが前の日から組む) ----
+// 約束の状態 s: 0=まだ / 1=会った(夜が続く) / 9=おしまい
+const myAp=(c,t)=>Object.values(S.ap||{}).flat().filter(p=>(p.a===c.id||p.b===c.id)&&p.s<9&&(p.s===1?p.nt+p.nd:p.t1)>t).sort((x,y)=>x.t0-y.t0)[0];
+// その日、自由に使える時間(起きて1.5時間後〜寝る1時間前、仕事・学校の前後30分は除く)
+function freeWin(c,D){
+ const r=rh(c),W=wakeStart(c,D),{sh,shb}=shifts(c,D),W0=toMin(r.wake);
+ const Lm=Math.max(360,((toMin(r.bed)-W0+DAY)%DAY||960)+shb-sh);
+ const s0=W+90*60000,e0=W+(Lm-60)*60000;
+ const dur=(toMin(r.we)-toMin(r.ws)+DAY)%DAY,work=!!c.job&&c.job!=="無職"&&r.days.includes(D.getDay())&&dur>0;
+ if(!work)return e0>s0?[[s0,e0]]:[];
+ const ws=W+((toMin(r.ws)-W0+DAY)%DAY-sh)*60000,we=ws+dur*60000,out=[];
+ if(ws-30*60000>s0)out.push([s0,ws-30*60000]);
+ if(e0>we+30*60000)out.push([we+30*60000,e0]);
+ return out;
+}
+// その日の約束を作る。pre=すでにある約束(その人は使わない)、lo=この時刻より後だけ
+function genAppts(D,salt,pre,lo){
+ const ds=D.toDateString(),out=[],used=new Set((pre||[]).flatMap(p=>[p.a,p.b])),ev=D.getTime()+16.5*3600000,mn=m=>m*60000;
+ const rl=S.rels.map(r=>({r,a:byId(r.a),b:byId(r.b)})).filter(x=>x.a&&x.b&&PROB[x.r.t]!==undefined)
+  .sort((x,y)=>(x.r.t==="恋人"?0:1)-(y.r.t==="恋人"?0:1)||rnd(x.a,ds,"o"+x.b.id+salt)-rnd(y.a,ds,"o"+y.b.id+salt));
+ rl.forEach(({r,a,b})=>{
+  if(used.has(a.id)||used.has(b.id)||r.fight)return;
+  const off=offDay(a,rh(a),D)||offDay(b,rh(b),D);
+  if(rnd(a,ds,"y"+b.id+salt)>=PROB[r.t]*(.6+affOf(r)/100)*(off?1.5:1))return;
+  const A=freeWin(a,D),B=freeWin(b,D),I=[];
+  A.forEach(x=>B.forEach(y=>{const s0=Math.max(x[0],y[0]),e0=Math.min(x[1],y[1]);if(e0-s0>=mn(45))I.push([s0,e0])}));
+  if(!I.length)return;
+  const len={恋人:[120,200],友人:[90,150],家族:[60,120],知人:[45,90]}[r.t],d=Math.round(len[0]+rnd(a,ds,"d"+b.id+salt)*(len[1]-len[0]));
+  const night=r.t==="恋人"&&canNight(a)&&canNight(b)&&rnd(a,ds,"n"+b.id+salt)<freqOf(a,b),nd=Math.round(60+rnd(a,ds,"m"+b.id+salt)*60);
+  // 条件に合う時間帯を探して、開始時刻を返す(なければ0)
+  const pick=(need,from)=>{
+   const w=I.map(([s0,e0])=>[Math.max(s0,from),e0]).filter(([s0,e0])=>e0-s0>=mn(need));
+   if(!w.length)return 0;
+   const [s0,e0]=w[Math.floor(rnd(b,ds,"w"+a.id+salt)*w.length)%w.length];
+   return Math.round((s0+rnd(a,ds,"t"+b.id+salt)*(e0-s0-mn(need)))/300000)*300000;
+  };
+  const day=!night&&r.t==="恋人"&&canNight(a)&&canNight(b)&&rnd(a,ds,"z"+b.id+salt)<Math.min(1,freqDOf(a,b)*3);
+  let t0=0,isN=false,isD=false;
+  // 夜がある日は、夕方以降に会って、そのまま夜まで続ける(就寝の少し前までに終わる)
+  if(night){t0=pick(d+nd-30,Math.max(ev,lo||0));isN=!!t0}
+  // 昼の二人の時間:会う予定のあとに続けて(17:30までに終わる場合だけ)
+  if(!t0&&day){const x=pick(d+nd,lo||0);if(x&&x+mn(d+nd)<=D.getTime()+17.5*3600000){t0=x;isN=true;isD=true}}
+  if(!t0)t0=pick(d,lo||0);
+  if(!t0)return;
+  used.add(a.id);used.add(b.id);
+  out.push({a:a.id,b:b.id,t:r.t,t0,t1:t0+mn(d),night:isN,day:isD,nt:t0+mn(d),nd:mn(nd),s:0});
+ });
+ return out;
+}
+function ensureAppts(){
+ S.ap=S.ap||{};
+ const b=new Date(S.now);b.setHours(0,0,0,0);
+ for(let k=-3;k<=0;k++){const D=new Date(b);D.setDate(D.getDate()+k);const ds=D.toDateString();if(!S.ap[ds])S.ap[ds]=genAppts(D,"")}
+ Object.keys(S.ap).forEach(k=>{if(new Date(k)<new Date(b.getTime()-4*86400000))delete S.ap[k]});
+}
+// 「今日の予定を作り直す」(AIオフのとき):まだ始まっていない約束だけ引き直す
+function regenAppts(){
+ ensureAppts();
+ const D=new Date(S.now);D.setHours(0,0,0,0);const ds=D.toDateString();
+ S.apSalt=(S.apSalt||0)+1;
+ const keep=(S.ap[ds]||[]).filter(p=>p.s>0||p.t0<=S.now);
+ S.ap[ds]=keep.concat(genAppts(D,"r"+S.apSalt,keep,S.now+30*60000));
+ save();edited();pm(apptSummary());
+}
+function apptSummary(){
+ const D=new Date(S.now);D.setHours(0,0,0,0);
+ const l=((S.ap&&S.ap[D.toDateString()])||[]).filter(p=>byId(p.a)&&byId(p.b)).sort((x,y)=>x.t0-y.t0);
+ const f=t=>{const d=new Date(t);return two(d.getHours())+":"+two(d.getMinutes())};
+ return "予定はアプリが自動で組んでいます。今日の約束: "+(l.map(p=>`${byId(p.a).n}×${byId(p.b).n} ${f(p.t0)}`).join(" / ")||"なし");
+}
+function fin(c,o,start,end,icon,suf,text){
+ const dur=end-start;
+ [[c,o],[o,c]].forEach(([x,y])=>{applyAct(x,{dm:8,de:-8,dh:-6},dur);x.cur={end,icon,label:y.n+suf,k:"meet"}});
+ S.log.push({t:start,i:icon,x:text,w:[c.id,o.id]});
+ if(S.log.length>400)S.log.shift();
+ S._new=true;
+}
+// 約束の時間になったら、二人で会う。夜がある日は、その続きの夜まで
+function runAppt(c,ap,start){
+ const o=byId(ap.a===c.id?ap.b:ap.a);
+ if(!o||planned(o.id,start)||planned(c.id,start)){ap.s=9;return false}
+ if(ap.s===0){
+  if(start<ap.t0-8*60000)return false;
+  if(start>=ap.t1){ap.s=9;return false}
+  const end=Math.max(ap.t1,start+30*60000);
+  fin(c,o,start,end,ap.t==="恋人"?"💕":ap.t==="友人"?"🤝":ap.t==="家族"?"🏡":"👋","と過ごす",together(c,o,M[ap.t],start));
+  ap.nt=end;ap.s=ap.night?1:9;return true;
+ }
+ if(ap.s===1){
+  if(start<ap.nt-8*60000)return false;
+  grow(relRec(c.id,o.id),2,start);
+  fin(c,o,start,start+ap.nd,ap.day?"💗":"🌹",ap.day?"と二人の時間":"と二人の夜",fill(R(ap.day?NOON:NIGHT),c,o));
+  ap.s=9;return true;
+ }
+ return false;
+}
 function step(c){
  const start=c.cur.end,x0=life(c,start),{u,L,ds}=x0;
+ const ap=myAp(c,start);
+ if(ap&&runAppt(c,ap,start))return;
  const a=choose(c,start);
  let {icon,label,k,mins}=a,text=null,others=[];
+ // 約束の時間に間に合うように、いまの行動を切り上げる
+ if(ap&&ap.s===0&&ap.t0>start&&start+mins*60000>ap.t0)mins=Math.max(1,(ap.t0-start)/60000);
  const p=cohab(c);
- const lv=u>=L-150&&u<L&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>["恋人","同棲"].includes(x.t)&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["n"+[c.id,x.o.id].sort().join()+ds]&&(x.t==="同棲"||S.mdone[[c.id,x.o.id].sort().join()+ds])):null;
+ const lv=u>=L-150&&u<L&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>x.t==="同棲"&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["n"+[c.id,x.o.id].sort().join()+ds]):null;
+ const hr=new Date(start).getHours(),dv=!lv&&a.k==="free"&&hr>=10&&hr<17&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>x.t==="同棲"&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["d"+[c.id,x.o.id].sort().join()+ds]):null;
  if(lv&&Math.random()<freqOf(c,lv.o)){
   S.mdone["n"+[c.id,lv.o.id].sort().join()+ds]=1;
   text=fill(R(NIGHT),c,lv.o);grow(relRec(c.id,lv.o.id),2,start);icon="🌹";label=lv.o.n+"と二人の夜";k="meet";mins=60+Math.random()*60;
   others=[{o:lv.o,label:c.n+"と二人の夜",k:"meet"}];
+ }else if(dv&&Math.random()<freqDOf(c,dv.o)){
+  S.mdone["d"+[c.id,dv.o.id].sort().join()+ds]=1;
+  text=fill(R(NOON),c,dv.o);grow(relRec(c.id,dv.o.id),2,start);icon="💗";label=dv.o.n+"と二人の時間";k="meet";mins=60+Math.random()*60;
+  others=[{o:dv.o,label:c.n+"と二人の時間",k:"meet"}];
  }else if(p&&isFree(p.o,start)&&((a.k==="meal"&&Math.random()<.8)||(a.k==="free"&&u>=600&&Math.random()<.4))){
   text=together(c,p.o,J[p.t],start);icon=p.t==="同棲"?"💞":"🏠";label=p.o.n+"と"+(a.k==="meal"?a.label:"くつろぎ");
   if(a.code)p.o.done[life(p.o,start).ds+a.code]=1;
   others=[{o:p.o,label:c.n+"と"+(a.k==="meal"?a.label:"くつろぎ"),k:a.k==="meal"?"meal":"free"}];
- }else if(a.k==="free"&&u>=120&&u<L-120){
-  const cand=relOf(c).filter(x=>PROB[x.t]&&isFree(x.o,start)&&!S.mdone[[c.id,x.o.id].sort().join()+ds]).sort(()=>Math.random()-.5);
-  const x=cand.find(x=>Math.random()<PROB[x.t]*(.6+affOf(relRec(c.id,x.o.id))/100));
-  if(x){
-   text=together(c,x.o,M[x.t],start);icon=x.t==="恋人"?"💕":x.t==="友人"?"🤝":x.t==="家族"?"🏡":"👋";
-   label=x.o.n+"と過ごす";k="meet";mins=60+Math.random()*90;
-   S.mdone[[c.id,x.o.id].sort().join()+ds]=1;
-   others=[{o:x.o,label:c.n+"と過ごす",k:"meet"}];
-  }
  }
  // ひとりの時間に、ふと前の出来事を思い出す
  if(!text&&["free","rest","meal"].includes(a.k)&&a.icon!=="🛁"&&Math.random()<.15){const m=recall(c,start);if(m)text=m.text}
@@ -733,7 +836,7 @@ function step(c){
  S._new=true;
 }
 function stepTo(){
- release();
+ release();ensureAppts();
  let g=0;
  while(g++<5000){
   const c=S.chars.filter(c=>c.cur.end<=S.now&&!planned(c.id,S.now)).sort((a,b)=>a.cur.end-b.cur.end)[0];
@@ -743,7 +846,7 @@ function stepTo(){
  if(Object.keys(S.mdone).length>40)S.mdone={};
 }
 function rewind(now){
- S.log=S.log.filter(e=>e.t<=now);S.mem=S.mem.filter(m=>m.t<=now);S.mdone={};
+ S.log=S.log.filter(e=>e.t<=now);S.mem=S.mem.filter(m=>m.t<=now);S.mdone={};S.ap={};
  S.chars.forEach(c=>{c.cur.end=now;c.done={}});S.rels.forEach(r=>{delete r.fight;delete r.gd});
 }
 // 現実の時刻に合わせる。離れていた分は、直近3日ぶんだけ出来事を作る
@@ -826,9 +929,9 @@ function renderLog(anim){
 }
 const opts=s=>S.chars.map(c=>`<option value="${c.id}"${c.id===s?" selected":""}>${esc(c.n)}</option>`).join("");
 function nightSel(r,i){
- if([r.a,r.b].some(id=>!byId(id).job))return `<small>(夜の頻度:職業が空欄のキャラがいるため対象外)</small>`;
- if([r.a,r.b].some(id=>isMinor(byId(id).job)))return `<small>(夜の頻度:高校生・中学生がいるため対象外)</small>`;
- return `<label>夜の頻度 <select data-f="${i}">${Object.keys(FREQ).map(k=>`<option${k===(r.f||"ふつう")?" selected":""}>${k}</option>`).join("")}</select></label>`;
+ if([r.a,r.b].some(id=>!byId(id).job))return `<small>(夜・昼の頻度:職業が空欄のキャラがいるため対象外)</small>`;
+ if([r.a,r.b].some(id=>isMinor(byId(id).job)))return `<small>(夜・昼の頻度:高校生・中学生がいるため対象外)</small>`;
+ return `<label>夜・昼の頻度 <select data-f="${i}">${Object.keys(FREQ).map(k=>`<option${k===(r.f||"ふつう")?" selected":""}>${k}</option>`).join("")}</select></label>`;
 }
 $("rels").onchange=e=>{const i=e.target.dataset.f;if(i!==undefined){S.rels[+i].f=e.target.value;save();edited()}};
 const TM=["wk","bd","ws","we"],TK=["wake","bed","ws","we"];
@@ -885,14 +988,14 @@ function tick(){
  render();ensurePlan();
 }
 // 保存データの不足分を補う。開き直したら必ずリアルタイムに戻る
-function adopt(d){S=d;S.mdone=S.mdone||{};S.mem=S.mem||[];S.log=S.log||[];S.rels=S.rels||[];S.speed=1;$("sp").value="1";catchUp()}
+function adopt(d){S=d;S.ap=S.ap||{};S.mdone=S.mdone||{};S.mem=S.mem||[];S.log=S.log||[];S.rels=S.rels||[];S.speed=1;$("sp").value="1";catchUp()}
 function init(R){
- if(R){S=R;S.mdone=S.mdone||{};S.mem=S.mem||[];S.log=S.log||[];S.rels=S.rels||[];S.speed=1;S.now=Date.now()}
+ if(R){S=R;S.ap=S.ap||{};S.mdone=S.mdone||{};S.mem=S.mem||[];S.log=S.log||[];S.rels=S.rels||[];S.speed=1;S.now=Date.now()}
  else{
   const d=load();
   if(d)adopt(d);
   else{
-   S={now:Date.now(),speed:1,chars:[],rels:[],log:[],mdone:{},mem:[]};
+   S={now:Date.now(),speed:1,chars:[],rels:[],log:[],mdone:{},mem:[],ap:{}};
    const a=addChar(randChar()),b=addChar(randChar()),c=addChar(randChar());
    [a,b,c].forEach(x=>{if(isMinor(x.job))x.job="大学生"});
    S.rels.push({a:a.id,b:b.id,t:"同棲"},{a:a.id,b:c.id,t:"友人"});
@@ -1069,8 +1172,10 @@ $("ap").onclick=()=>{
 // ---- 一日の予定をAIでまとめて作り、時刻が来たら表示する ----
 let planning=false;
 const dayKey=t=>new Date(t).toDateString();
-function planned(id,t){return !!S.plan&&S.plan.day===dayKey(t)&&S.plan.ids.includes(id)}
+const AIP=()=>{try{return localStorage.getItem("mm_aiplan")==="1"}catch(e){return false}};
+function planned(id,t){return AIP()&&!!S.plan&&S.plan.day===dayKey(t)&&S.plan.ids.includes(id)}
 function release(){
+ if(!AIP())return;
  const q=S.plan?S.plan.q:[];
  while(q.length&&q[0].t<=S.now){
   const e=q.shift(),w=e.w.filter(id=>byId(id));if(!w.length)continue;
@@ -1203,6 +1308,7 @@ async function askPlan(url,m,done,fixed,tick,P){
 async function ensurePlan(force){
  const url=$("wu").value.trim();
  if(RO||planning||paused)return;
+ if(!AIP()){pm(apptSummary());return}
  if(!url){pm("右上の歯車の「つなぐ」で接続URLを入れると、AIが一日の予定を作ります。");return}
  if(S.speed!==1){pm("AIの予定は「リアルタイム」のときに使います。");return}
  const now=Date.now(),day=dayKey(now);
@@ -1233,8 +1339,10 @@ async function ensurePlan(force){
  planning=false;$("regen").disabled=false;
  pm(failed?"一部を作れませんでした(その分は自動の行動を表示): "+failed:"今日の予定ができました。");
 }
-$("regen").onclick=()=>ensurePlan(true);
+$("regen").onclick=()=>AIP()?ensurePlan(true):regenAppts();
 $("wu").addEventListener("change",()=>{try{localStorage.setItem("mm_url",$("wu").value.trim())}catch(e){}});
+$("aipl").checked=AIP();
+$("aipl").onchange=e=>{try{localStorage.setItem("mm_aiplan",e.target.checked?"1":"0")}catch(x){}pm(e.target.checked?"AIの予定をオンにしました。":apptSummary())};
 function tab(){const e=location.hash==="#edit";$("edit").hidden=!e;$("view").hidden=e;$("tabe").className=e?"p":"";$("tabv").className=e?"":"p"}
 $("tabe").onclick=()=>{location.hash="edit"};
 $("tabv").onclick=()=>{location.hash="view"};
@@ -1266,7 +1374,7 @@ function toFiles(){
  const chars=S.chars.map(({cur,done,stat,...c})=>c),real=S.real||Date.now();
  return {
   data:{v:2,real,chars,rels:S.rels,mem:S.mem},
-  log:{v:2,real,now:S.now,log:S.log,plan:S.plan||null,mdone:S.mdone||{},state}
+  log:{v:2,real,now:S.now,log:S.log,plan:S.plan||null,mdone:S.mdone||{},ap:S.ap||{},state}
  };
 }
 function fromFiles(d,l){
@@ -1275,7 +1383,7 @@ function fromFiles(d,l){
  if(!l.log&&d.log)l={...l,log:d.log,plan:d.plan,mdone:d.mdone,now:d.now};
  const st=l.state||{};
  const chars=(d.chars||[]).map(c=>{const o={...c,...(st[c.id]||{})};o.cur=o.cur||{end:Date.now(),icon:"",label:"",k:""};o.done=o.done||{};o.stat=o.stat||{m:70,e:80,h:60};return o});
- const R={now:l.now||Date.now(),speed:1,real:Math.max(d.real||0,l.real||0),chars,rels:d.rels||[],mem:d.mem||[],log:l.log||[],mdone:l.mdone||{}};
+ const R={now:l.now||Date.now(),speed:1,real:Math.max(d.real||0,l.real||0),chars,rels:d.rels||[],mem:d.mem||[],log:l.log||[],mdone:l.mdone||{},ap:l.ap||{}};
  if(l.plan)R.plan=l.plan;
  return R;
 }
@@ -1288,7 +1396,7 @@ function merge(R){
  S.rels=un(S.rels,R.rels||[],r=>[r.a,r.b].sort().join());
  S.log=un(S.log,R.log||[],e=>e.t+"|"+e.x).sort((a,b)=>a.t-b.t);trimLog();
  S.mem=un(S.mem,R.mem||[],m=>m.t+m.k+m.w.join()).sort((a,b)=>a.t-b.t).slice(-60);
- if(newer){S.plan=R.plan;S.speed=1}
+ if(newer){S.plan=R.plan;S.speed=1;S.ap=R.ap||S.ap||{}}
  S.real=Math.max(S.real||0,R.real||0);
  refresh();
 }
