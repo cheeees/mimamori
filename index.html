@@ -174,23 +174,9 @@ details.ds{box-shadow:none;border:0;border-top:1px solid var(--line);border-radi
 details.ds>summary{padding:12px 28px 12px 0;font-size:13px;color:var(--sub)}
 details.ds>summary:after{top:8px}
 details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
-/* ウィジェット表示(#widget):空の窓だけを画面いっぱいに出す。タップで元に戻る */
-body.wg main{display:none}
-#wg{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:center;gap:2vmin;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 5vmin) 7vmin calc(env(safe-area-inset-bottom,0px) + 5vmin);color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.25);transition:background 1.5s;overflow:hidden;cursor:pointer;isolation:isolate}
-#wg[hidden]{display:none}
-#wg:after{content:"";position:absolute;z-index:-1;width:34vmin;height:34vmin;border-radius:50%;right:6%;top:6%;background:rgba(255,244,205,.23)}
-#wgc{font-size:clamp(40px,18vmin,120px);font-weight:800;line-height:1;letter-spacing:.03em}
-#wgs{font-size:clamp(13px,4vmin,26px);opacity:.92}
-#wgl{display:flex;flex-direction:column;gap:1.2vmin;margin-top:2vmin;font-size:clamp(12px,3.6vmin,22px);line-height:1.4}
-#wgl div{display:flex;gap:.6em;align-items:baseline;white-space:nowrap;overflow:hidden}
-#wgl b{font-weight:700}
-#wgl em{font-style:normal;opacity:.9;overflow:hidden;text-overflow:ellipsis}
-#wgl .more{opacity:.8}
-@media (prefers-reduced-motion:reduce){#wg{transition:none}}
 </style>
 </head>
 <body>
-<div id="wg" hidden role="button" tabindex="0" aria-label="見守りウィジェット(タップで元の画面に戻る)"><div id="wgc"></div><div id="wgs"></div><div id="wgl"></div></div>
 <main>
 <header class="top"><h1>見守りログ</h1><button id="gear" type="button" aria-label="設定を開く(つなぐ・ふきだしアイコン)" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <nav class="row" style="margin-bottom:12px"><button id="tabv">見る</button><button id="tabe">編集</button></nav>
@@ -199,7 +185,7 @@ body.wg main{display:none}
 <div id="rooms"><div id="roomw"><canvas id="room" width="720" height="300" role="img" aria-label="おうちの様子"></canvas><button type="button" class="hnav" id="hprev" aria-label="前の家">〈</button><button type="button" class="hnav" id="hnext" aria-label="次の家">〉</button></div><canvas id="outside" width="480" height="300" role="img" aria-label="おでかけ中の様子"></canvas></div>
 <div class="ctl">
 <label>進む速さ <select id="sp"><option value="1">リアルタイム</option><option value="30">30倍</option><option value="300">300倍</option></select></label>
-<button id="pause">一時停止</button><button id="theme">表示切替</button><button id="wgb" title="空の窓と今の様子だけを大きく表示します(タップで戻る)">ウィジェット</button>
+<button id="pause">一時停止</button><button id="theme">表示切替</button>
 </div>
 <select id="hs" aria-label="家を選ぶ"></select>
 <div class="cards" id="cards"></div>
@@ -936,21 +922,11 @@ function bonds(c){
  const l=S.rels.filter(r=>r.a===c.id||r.b===c.id).map(r=>{const o=byId(r.a===c.id?r.b:r.a);return o?`<div>${TI[r.t]} ${esc(o.n)}:${affWord(affOf(r))}${r.fight?"(気まずい)":""}</div>`:""}).join("");
  return l?`<div class="rl" style="margin-top:8px">${l}</div>`:"";
 }
-// ウィジェット表示:時計と、みんなが今していることだけを出す
-function wgDraw(){
- const d=new Date(S.now),m=6;
- $("wg").style.background=sky(S.now);
- $("wgc").textContent=`${two(d.getHours())}:${two(d.getMinutes())}`;
- $("wgs").textContent=`${d.getMonth()+1}月${d.getDate()}日(${"日月火水木金土"[d.getDay()]})`;
- const l=S.chars.slice(0,m).map(c=>`<div><span>${esc((c.cur&&c.cur.icon)||"")}</span><b>${esc(c.n)}</b><em>${esc((c.cur&&c.cur.label)||"")}</em></div>`).join("")+(S.chars.length>m?`<div class="more">ほか${S.chars.length-m}人</div>`:"");
- if($("wgl").dataset.h!==l){$("wgl").dataset.h=l;$("wgl").innerHTML=l}
-}
 function render(){
  const d=new Date(S.now);
  $("clock").textContent=`${d.getMonth()+1}月${d.getDate()}日(${"日月火水木金土"[d.getDay()]}) ${two(d.getHours())}:${two(d.getMinutes())}`;
  $("cnt").textContent=`${S.chars.length}人を見守り中`;
  $("win").style.background=sky(S.now);
- if(document.body.classList.contains("wg"))wgDraw();
  if(home!=="all"&&!homeOf(home))home=S.chars[0].id;
  const hl=houses(),cur=home==="all"?null:homeOf(home);
  const op=hl.map(m=>`<option value="${m[0].id}">🏠 ${esc(houseName(m))}</option>`).join("")+'<option value="all">全員を表示</option>';
@@ -1394,12 +1370,9 @@ $("regen").onclick=()=>AIP()?ensurePlan(true):regenAppts();
 $("wu").addEventListener("change",()=>{try{localStorage.setItem("mm_url",$("wu").value.trim())}catch(e){}});
 $("aipl").checked=AIP();
 $("aipl").onchange=e=>{try{localStorage.setItem("mm_aiplan",e.target.checked?"1":"0")}catch(x){}pm(e.target.checked?"AIの予定をオンにしました。":apptSummary())};
-function tab(){const w=location.hash==="#widget",e=location.hash==="#edit";document.body.classList.toggle("wg",w);$("wg").hidden=!w;if(w&&S&&S.chars)wgDraw();$("edit").hidden=!e;$("view").hidden=e;$("tabe").className=e?"p":"";$("tabv").className=e?"":"p"}
+function tab(){const e=location.hash==="#edit";$("edit").hidden=!e;$("view").hidden=e;$("tabe").className=e?"p":"";$("tabv").className=e?"":"p"}
 $("tabe").onclick=()=>{location.hash="edit"};
 $("tabv").onclick=()=>{location.hash="view"};
-$("wgb").onclick=()=>{location.hash="widget"};
-$("wg").onclick=()=>{location.hash="view"};
-$("wg").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();location.hash="view"}};
 addEventListener("hashchange",tab);tab();
 addEventListener("pagehide",save);
 // ---- GitHubの data フォルダに保存(書き込みはWorker経由) ----
