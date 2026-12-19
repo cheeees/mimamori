@@ -294,8 +294,14 @@ function scale2x(src,w,h){const o=new ImageData(w*2,h*2),d=new Uint32Array(o.dat
   d[i]=(C===A&&C!==D&&A!==B)?A:P;d[i+1]=(A===B&&A!==C&&B!==D)?B:P;
   d[i+w*2]=(D===C&&D!==B&&C!==A)?C:P;d[i+w*2+1]=(B===D&&B!==A&&D!==C)?D:P}
  return o}
-function bigOf(k){const id=L(k).getImageData(0,0,W,W);const a=scale2x(new Uint32Array(id.data.buffer),W,W);
- const b=scale2x(new Uint32Array(a.data.buffer),W*2,W*2);bigC.getContext('2d').putImageData(b,0,0);return bigC}
+/* 拡大した頭・顔は、キャラごと・パーツごとに専用のキャンバスへ作って使い回す。
+   1枚のキャンバスを頭と顔で書き換えながら使うと、Safariで顔が抜けたり入れ替わったりしてチカチカするため */
+let curS=null;
+function bigOf(k){const B=curS&&curS.big;if(B&&B[k])return B[k];
+ const id=L(k).getImageData(0,0,W,W);const a=scale2x(new Uint32Array(id.data.buffer),W,W);
+ const b=scale2x(new Uint32Array(a.data.buffer),W*2,W*2);
+ const cv=document.createElement('canvas');cv.width=cv.height=W*4;cv.getContext('2d').putImageData(b,0,0);
+ if(B)B[k]=cv;return cv}
 function part(c,k,mir,x,y,o,sy,el){const p=pivOf(k);
  if(k==='arm'&&el){const ey=Math.round((p[1]+armTip()[1])/2);
   for(let h=0;h<2;h++){c.save();c.translate(Math.round(x),Math.round(y));if(mir){c.translate(W,0);c.scale(-1,1)}c.translate(p[0],p[1]);c.rotate(o);c.translate(-p[0],-p[1]);
@@ -404,12 +410,12 @@ function sample(DRc,DSc){PARTS.forEach(([k])=>L(k).clearRect(0,0,W,W));
 
 const cache=new Map();
 function hx(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)}
-function newSet(){const ly={};PARTS.forEach(([k])=>{const c=document.createElement('canvas');c.width=c.height=W;ly[k]=c});return{layers:ly,piv:{head:[...DP.head],body:[...DP.body],arm:[...DP.arm],leg:[...DP.leg]},n:0,blink:true}}
-function use(s){layers=s.layers;piv=s.piv;TC={t:0,v:null}}
+function newSet(){const ly={};PARTS.forEach(([k])=>{const c=document.createElement('canvas');c.width=c.height=W;ly[k]=c});return{layers:ly,piv:{head:[...DP.head],body:[...DP.body],arm:[...DP.arm],leg:[...DP.leg]},n:0,blink:true,big:{}}}
+function use(s){curS=s;layers=s.layers;piv=s.piv;TC={t:0,v:null}}
 function setOf(c){const sig=c.dot||('h'+c.hu),e=cache.get(c.id);if(e&&e.sig===sig)return e.s;
  const s=newSet();use(s);
  if(c.dot){try{const o=JSON.parse(c.dot);if(o.piv)for(const k in s.piv)if(Array.isArray(o.piv[k]))s.piv[k]=o.piv[k].slice(0,2).map(Number);
-  PARTS.forEach(([k])=>{const u=o.parts&&o.parts[k];if(typeof u!=='string'||!u.startsWith('data:image/png;base64,'))return;const im=new Image();im.onload=()=>s.layers[k].getContext('2d').drawImage(im,0,0);im.src=u})}catch(x){sample(hx(c.hu,60,82),hx(c.hu,48,66))}}
+  PARTS.forEach(([k])=>{const u=o.parts&&o.parts[k];if(typeof u!=='string'||!u.startsWith('data:image/png;base64,'))return;const im=new Image();im.onload=()=>{s.layers[k].getContext('2d').drawImage(im,0,0);s.big={}};im.src=u})}catch(x){sample(hx(c.hu,60,82),hx(c.hu,48,66))}}
  else sample(hx(c.hu,60,82),hx(c.hu,48,66));
  cache.set(c.id,{sig,s});return s}
 function draw(c,a,t,ctx,nf){const s=setOf(c);use(s);mthEl.value=Math.max(16,Math.min(38,+c.mouth||30));if(!(s.n++%60))s.blink=has('blink');
