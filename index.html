@@ -502,9 +502,9 @@ const HT={
 ネットサーフィン:["{n}はネットの海をさまよっている。","{n}は気づけばウィキペディアの深いところまで読み進めていた。","{n}は面白いまとめ記事に夢中だ。"],
 音楽鑑賞:["{n}はお気に入りの曲をリピートしている。","{n}はヘッドホンをつけて目を閉じている。","{n}は新しく見つけたアーティストに夢中だ。"]};
 const M={
-恋人:["{a}は{b}に会いにいった。二人きりの時間をゆっくり過ごしている。","{a}と{b}は手をつないで散歩している。","{a}は{b}と{food}を食べにいった。","{a}と{b}は{hobby}を一緒に楽しんでいる。顔がゆるんでいる。","{a}は{b}の家に遊びにいった。つい長居しそうだ。","{a}と{b}は並んで映画を観ている。"],
+恋人:["{a}は{b}に会いにいった。二人きりの時間をゆっくり過ごしている。","{a}と{b}は手をつないで散歩している。","{a}は{b}と{food}を食べにいった。","{a}と{b}は{hobby}を一緒に楽しんでいる。顔がゆるんでいる。","{a}と{b}は並んで映画を観ている。"],
 友人:["{a}は{b}と待ち合わせてカフェに入った。","{a}と{b}は{hobby}の話で盛り上がっている。","{a}は{b}と{food}を食べにいった。","{a}と{b}は特に用もなく長話をしている。","{a}は{b}を誘って散歩に出かけた。"],
-家族:["{a}は{b}の様子を見に立ち寄った。","{a}と{b}は{food}を囲んで近況を話している。","{a}と{b}は並んでお茶を飲んでいる。"],
+家族:["{a}と{b}は{food}を囲んで近況を話している。","{a}と{b}は並んでお茶を飲んでいる。"],
 知人:["{a}は{b}とばったり出会って立ち話をしている。","{a}は{b}と軽くお茶をしている。","{a}と{b}は少しぎこちなく世間話をしている。"]};
 const J={
 同棲:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}はテーブルを囲んで今日の出来事を話している。","{b}が用意した{food}を、{a}がおいしそうに食べている。","{a}と{b}はソファに並んで{hobby}の話をしている。","{a}と{b}は肩を寄せてくつろいでいる。"],
@@ -748,8 +748,10 @@ function genAppts(D,salt,pre,lo){
   if(!t0&&day){const x=pick(d+nd,lo||0);if(x&&x+mn(d+nd)<=D.getTime()+17.5*3600000){t0=x;isN=true;isD=true}}
   if(!t0)t0=pick(d,lo||0);
   if(!t0)return;
+  // 場所:夜・昼の二人の時間は必ず家で。そのほかは関係ごとに、どちらかの家で会うことがある
+  const home=isN||rnd(a,ds,"h"+b.id+salt)<{恋人:.45,友人:.35,家族:.5,知人:.06}[r.t],host=home?(rnd(b,ds,"k"+a.id+salt)<.5?a:b):null;
   used.add(a.id);used.add(b.id);
-  out.push({a:a.id,b:b.id,t:r.t,t0,t1:t0+mn(d),night:isN,day:isD,nt:t0+mn(d),nd:mn(nd),s:0});
+  out.push({a:a.id,b:b.id,t:r.t,t0,t1:t0+mn(d),night:isN,day:isD,host:host?host.id:null,nt:t0+mn(d),nd:mn(nd),s:0});
  });
  return out;
 }
@@ -772,16 +774,23 @@ function apptSummary(){
  const D=new Date(S.now);D.setHours(0,0,0,0);
  const l=((S.ap&&S.ap[D.toDateString()])||[]).filter(p=>byId(p.a)&&byId(p.b)).sort((x,y)=>x.t0-y.t0);
  const f=t=>{const d=new Date(t);return two(d.getHours())+":"+two(d.getMinutes())};
- return "予定はアプリが自動で組んでいます。今日の約束: "+(l.map(p=>`${byId(p.a).n}×${byId(p.b).n} ${f(p.t0)}`).join(" / ")||"なし");
+ return "予定はアプリが自動で組んでいます。今日の約束: "+(l.map(p=>`${byId(p.a).n}×${byId(p.b).n} ${f(p.t0)}${p.host&&byId(p.host)?"("+byId(p.host).n+"の家)":""}`).join(" / ")||"なし");
 }
-function fin(c,o,start,end,icon,suf,text,act){
+function fin(c,o,start,end,icon,suf,text,act,at,gsuf){
  const dur=end-start;
- [[c,o],[o,c]].forEach(([x,y])=>{applyAct(x,act||{dm:8,de:-8,dh:-6},dur);x.cur={end,icon,label:y.n+suf,k:"meet"}});
+ [[c,o],[o,c]].forEach(([x,y])=>{applyAct(x,act||{dm:8,de:-8,dh:-6},dur);x.cur={end,icon,label:at&&x!==at?at.n+"の家"+gsuf:y.n+suf,k:"meet"};if(at)x.cur.at=at.id});
  S.log.push({t:start,i:icon,x:text,w:[c.id,o.id]});
  if(S.log.length>400)S.log.shift();
  S._new=true;
 }
 // 会っている間にお昼・晩ごはんの時間が重なるなら、二人でごはんを食べる(まだ食べていない時だけ)
+// 家で会う時(予定ごとに「どちらの家か」を決める。{a}=家の主、{b}=訪ねてきた人)
+const HM={
+ 恋人:["{b}は{a}の家に遊びにきた。二人きりでゆっくり過ごしている。","{a}の家で、{a}と{b}は並んでくつろいでいる。","{a}は{b}を家に招いて、お茶を淹れた。","{a}と{b}は{a}の部屋で{hobby}を一緒に楽しんでいる。顔がゆるんでいる。","{a}の家のソファで、{b}は{a}にもたれかかっている。","{b}は{a}の家に来て、つい長居しそうだ。"],
+ 友人:["{b}は{a}の家に遊びにきた。","{a}の家で、{a}と{b}は{hobby}の話で盛り上がっている。","{a}は{b}を家に呼んで、だらだらおしゃべりしている。","{a}と{b}は{a}の部屋でのんびり過ごしている。"],
+ 家族:["{b}は{a}の様子を見に、家まで立ち寄った。","{a}の家で、{a}と{b}はお茶を飲みながら近況を話している。","{b}は{a}の家でひと息ついている。"],
+ 知人:["{b}は用事で{a}の家に寄った。玄関先で少し世間話をしている。","{a}は{b}を家に上げて、お茶を出した。少しぎこちない。"]};
+const MEALH=["{a}が{food}を作って、{b}と一緒に食べている。","{b}は{a}の家で{food}をごちそうになっている。","{a}の家で、{a}と{b}は{food}を囲んでいる。","{a}は{b}のために{food}を用意した。{b}がおいしそうに食べている。","{a}と{b}は{a}の家で、ごはんを食べながら話が弾んでいる。"];
 const MEAL=["{a}と{b}は{food}を一緒に食べている。","{a}と{b}はごはんを食べながら、話が弾んでいる。","{a}は{b}と向かい合って{food}を食べている。","{a}と{b}は{food}を分け合って食べている。おいしい。","{a}は{b}と食卓を囲んでいる。つい食べすぎてしまいそうだ。"];
 function mealOf(c,o,start,end){
  const D0=new Date(start);D0.setHours(0,0,0,0);const w=(h,m)=>D0.getTime()+(h*60+(m||0))*60000;
@@ -797,15 +806,19 @@ function runAppt(c,ap,start){
   if(start<ap.t0-8*60000)return false;
   if(start>=ap.t1){ap.s=9;return false}
   const end=Math.max(ap.t1,start+30*60000);
-  const mk=mealOf(c,o,start,end);
-  if(mk){c.done[life(c,start).ds+mk]=1;o.done[life(o,start).ds+mk]=1;fin(c,o,start,end,"🍽️","とごはん",together(c,o,MEAL,start),{dm:8,de:2,dh:55})}
+  const mk=mealOf(c,o,start,end),h=ap.host?byId(ap.host):null,g=h?(h===c?o:c):null;
+  if(mk){c.done[life(c,start).ds+mk]=1;o.done[life(o,start).ds+mk]=1;
+   if(h)fin(c,o,start,end,"🍽️","とごはん",together(h,g,MEALH,start),{dm:8,de:2,dh:55},h,"でごはん");
+   else fin(c,o,start,end,"🍽️","とごはん",together(c,o,MEAL,start),{dm:8,de:2,dh:55})}
+  else if(h)fin(c,o,start,end,"🏠","と家で過ごす",together(h,g,HM[ap.t]||HM.知人,start),null,h,"で過ごす");
   else fin(c,o,start,end,ap.t==="恋人"?"💕":ap.t==="友人"?"🤝":ap.t==="家族"?"🏡":"👋","と過ごす",together(c,o,M[ap.t],start));
   ap.nt=end;ap.s=ap.night?1:9;return true;
  }
  if(ap.s===1){
   if(start<ap.nt-8*60000)return false;
   grow(relRec(c.id,o.id),2,start);
-  fin(c,o,start,start+ap.nd,ap.day?"💗":"🌹",ap.day?"と二人の時間":"と二人の夜",fill(R(ap.day?NOON:NIGHT),c,o));
+  const h=ap.host?byId(ap.host):null;
+   fin(c,o,start,start+ap.nd,ap.day?"💗":"🌹",ap.day?"と二人の時間":"と二人の夜",(h?h.n+"の家で、":"")+fill(R(ap.day?NOON:NIGHT),c,o),null,h,ap.day?"で二人の時間":"で二人の夜");
   ap.s=9;return true;
  }
  return false;
@@ -1520,6 +1533,7 @@ function animFor(c,t){const u=c.cur||{},k=u.k,i=u.icon;
 const OUTK=/出かけ|おでかけ|外出|散歩|買い物|買物|ショッピング|カフェ|会いに|遊びに|デート|公園|通勤|通学|登校|下校|出勤|旅行|ジョギング|ランニング|ライブ|映画館|レストラン|飲みに|食べにい|食べに行|待ち合わせ|立ち寄/;
 function isOut(c){const u=c.cur||{},k=u.k,i=u.icon;
  if(k==='sleep')return false;
+ if(u.at&&byId(u.at))return false;
  if(k==='work')return!/在宅|リモート|自宅|家で/.test(aiText(c));
  if(i==='🌹'||i==='💞'||i==='🏠'||i==='🛁')return false;
  if(['🚶','💕','🤝','🏡','👋'].includes(i))return true;
@@ -1696,7 +1710,7 @@ function drawRoom(){
  const cv=q('room'),co=q('outside');if(!cv||cv.offsetParent===null||typeof S==='undefined'||!S.chars)return;
  const all=home==='all',L=all?S.chars:(typeof homeOf==='function'&&homeOf(home))||[];if(!L.length)return;
  const cl=clusters(S.chars.filter(isOut)).filter(r=>r.some(c=>L.includes(c)));
- const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(L.filter(c=>!isOut(c)),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です');
+ const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(S.chars.filter(c=>!isOut(c)&&(c.cur&&c.cur.at&&byId(c.cur.at)?L.some(x=>x.id===c.cur.at):L.includes(c))),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です');
  const b=scene(co,'o','🌳 おでかけ',cl,'お出かけ中の人はいません');
  const lab='おうち:'+a+' / おでかけ:'+b;if(cv.dataset.l!==lab){cv.dataset.l=lab;cv.setAttribute('aria-label','おうちの様子 '+a);co.setAttribute('aria-label','おでかけ中の様子 '+b)}}
 let lastSel=null;
