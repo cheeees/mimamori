@@ -142,7 +142,10 @@ details h2{border-bottom:1px solid var(--line);padding-bottom:7px}
 .pic{width:26px;height:30px;image-rendering:pixelated;vertical-align:middle;margin:-3px 6px 0 0}
 #rooms{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:14px 0}
 #rooms canvas{display:block;min-width:0;height:auto;border-radius:20px;box-shadow:var(--shadow);background:var(--accbg)}
-#room{flex:3 1 360px;aspect-ratio:720/300}#outside{flex:2 1 240px;aspect-ratio:480/300}
+#roomw{position:relative;flex:3 1 360px;min-width:0}#room{width:100%;aspect-ratio:720/300}
+.hnav{position:absolute;top:50%;transform:translateY(-50%);width:22px;height:44px;padding:0;border-radius:8px;font-size:20px;line-height:1;background:none;color:#fff;border:0;opacity:.6;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.hnav:hover,.hnav:focus-visible{background:none;opacity:1;transform:translateY(-50%)}.hnav:active{transform:translateY(-50%)}
+#hprev{left:6px}#hnext{right:6px}#outside{flex:2 1 240px;aspect-ratio:480/300}
 .dr{display:flex;gap:12px;align-items:center;margin:10px 0 6px}
 .dr .act{flex:1;margin:0!important;min-width:0}
 canvas.dot{width:88px;height:88px;flex:none;image-rendering:pixelated;background:var(--accbg);border-radius:14px}
@@ -179,7 +182,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 <nav class="row" style="margin-bottom:12px"><button id="tabv">見る</button><button id="tabe">編集</button></nav>
 <div id="view">
 <div class="win" id="win"><div class="in"><div class="clock" id="clock"></div><div class="sub" id="cnt"></div></div></div>
-<div id="rooms"><canvas id="room" width="720" height="300" role="img" aria-label="おうちの様子"></canvas><canvas id="outside" width="480" height="300" role="img" aria-label="おでかけ中の様子"></canvas></div>
+<div id="rooms"><div id="roomw"><canvas id="room" width="720" height="300" role="img" aria-label="おうちの様子"></canvas><button type="button" class="hnav" id="hprev" aria-label="前の家">〈</button><button type="button" class="hnav" id="hnext" aria-label="次の家">〉</button></div><canvas id="outside" width="480" height="300" role="img" aria-label="おでかけ中の様子"></canvas></div>
 <div class="ctl">
 <label>進む速さ <select id="sp"><option value="1">リアルタイム</option><option value="30">30倍</option><option value="300">300倍</option></select></label>
 <button id="pause">一時停止</button><button id="theme">表示切替</button>
@@ -799,6 +802,7 @@ function render(){
  const op=hl.map(m=>`<option value="${m[0].id}">🏠 ${esc(houseName(m))}</option>`).join("")+'<option value="all">全員を表示</option>';
  // 開いている最中の書き換えを避けるため、中身が変わった時だけ更新する
  if($("hs").dataset.h!==op){$("hs").dataset.h=op;$("hs").innerHTML=op}
+ $("hprev").hidden=$("hnext").hidden=hl.length<2;
  $("hs").value=cur?cur[0].id:"all";
  const html=(cur||S.chars).map(c=>{
   return `<div class="card${filt===c.id?" on":""}" data-id="${c.id}" style="${col(c)}"><div class="hd"><canvas class="av" data-id="${c.id}" width="32" height="32" role="img" aria-label="${esc(c.n)}"></canvas><b>${esc(c.n)}</b><small>${esc(c.job)}</small></div><div class="dr"><canvas class="dot" width="48" height="48" data-id="${c.id}" role="img"></canvas><div class="act"><canvas class="pic" data-id="${c.id}" width="13" height="15" aria-hidden="true"></canvas>${esc(c.cur.label)}</div></div>${meters(c)}${bonds(c)}</div>`}).join("");
@@ -909,6 +913,9 @@ $("clr").onclick=()=>{
  reset();S.log=[];S._new=true;render();save();edited();
 };
 $("ft").onchange=e=>{filt=e.target.value;home=filt?homeOf(filt)[0].id:"";render();renderLog(false)};
+// 〈 〉で家を順番に切り替える(「全員を表示」も1つ分として回る)
+function stepHome(d){const l=[...houses().map(m=>m[0].id),"all"],n=l.length;if(n<3)return;const h=home==="all"?null:homeOf(home),i=h?l.indexOf(h[0].id):n-1;home=l[(i+d+n)%n];filt="";$("ft").value="";render();renderLog(false)}
+$("hprev").onclick=()=>stepHome(-1);$("hnext").onclick=()=>stepHome(1);
 $("hs").onchange=e=>{home=e.target.value;filt="";$("ft").value="";render();renderLog(false)};
 $("cards").onclick=e=>{const c=e.target.closest(".card");if(!c)return;filt=filt===c.dataset.id?"":c.dataset.id;$("ft").value=filt;render();renderLog(false)};
 $("upd").onclick=()=>{
