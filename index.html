@@ -213,6 +213,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 <label>趣味(読点かカンマ区切り)<input id="hob"></label>
 <label>好きな食べ物(区切り)<input id="food"></label>
 <label>性格(区切り)<input id="tr"></label>
+<label>暮らし<select id="lf"><option value="">現代の暮らし</option><option value="forest">森暮らし(電気・スマホなし)</option></select></label>
 <label>生活リズム<select id="rhy"><option value="m">朝型</option><option value="n">ふつう</option><option value="y">夜型</option><option value="s">夜勤(昼に寝る)</option><option value="c">自分で決める</option></select></label>
 <div class="tm"><label>起きる時間<input type="time" id="wk"></label><label>寝る時間<input type="time" id="bd"></label><label>仕事・学校の開始<input type="time" id="ws"></label><label>何時まで<input type="time" id="we"></label></div>
 <div class="wd" role="group" aria-label="仕事・学校がある曜日"><span>仕事・学校がある曜日</span></div>
@@ -529,6 +530,7 @@ const J={
 同棲:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}はテーブルを囲んで今日の出来事を話している。","{b}が用意した{food}を、{a}がおいしそうに食べている。","{a}と{b}はソファに並んで{hobby}の話をしている。","{a}と{b}は肩を寄せてくつろいでいる。"],
 ルームメイト:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}は居間でだらだら過ごしている。","{a}と{b}は次のごはん当番について話している。"]};
 
+const isF=c=>!!c&&c.lf==="forest";
 let S,paused=false,mayClear=0,lastTick=Date.now(),sel=null,filt="",home="",delArm=false,uid=0;
 const byId=id=>S.chars.find(c=>c.id===id);
 const relOf=c=>S.rels.filter(r=>r.a===c.id||r.b===c.id).map(r=>({o:byId(r.a===c.id?r.b:r.a),t:r.t})).filter(x=>x.o);
@@ -582,6 +584,7 @@ function recall(c,t,oid){
 }
 // 二人で過ごした時の文。ときどき、すれ違い・仲直り・前の話が混ざる
 function together(c,o,list,t){
+  {const fl=FLIST.get(list);if(fl&&(fl.h?isF(c):(isF(c)||isF(o))))list=fl.l}
  const r=relRec(c.id,o.id),f=s=>s.replace(/\{a\}/g,c.n).replace(/\{b\}/g,o.n);
  if(r.fight&&t>r.fight){delete r.fight;grow(r,5,t);return f(R(["{a}は{b}に「この前はごめん」と伝えた。二人ともほっとした顔をしている。","{a}と{b}はぎこちなく話し始めて、いつの間にか笑い合っていた。仲直りできたようだ。"]))}
  if(rn()<.05){r.fight=t;grow(r,-4,t);return f(R(["{a}と{b}はささいなことで言い合いになった。少し気まずい空気が流れている。","{a}の何気ない一言で、{b}が黙ってしまった。"]))}
@@ -595,13 +598,13 @@ function together(c,o,list,t){
 }
 // ---- 生活リズム ----
 const PRE={m:{wake:"05:30",bed:"22:00",ws:"08:00",we:"17:00"},n:{wake:"07:00",bed:"23:00",ws:"09:00",we:"18:00"},y:{wake:"11:00",bed:"03:00",ws:"13:00",we:"22:00"},s:{wake:"17:00",bed:"09:00",ws:"22:00",we:"07:00"}};
-const rh=c=>({type:"n",...PRE.n,days:[1,2,3,4,5],...c.rh});
+const rh=c=>({type:"n",...PRE.n,days:isF(c)?[]:[1,2,3,4,5],...c.rh});
 const toMin=v=>{const [h,m]=v.split(":").map(Number);return h*60+m};
 const DAY=1440;
 // 日ごとのゆらぎ(同じキャラ・同じ日なら、何度計算しても同じ値になる)
 function rnd(c,ds,k){let h=2166136261;const x=String(c.id)+"|"+ds+"|"+k;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
 const jit=(c,ds,k)=>rnd(c,ds,k)+rnd(c,ds,k+"2")-1;/* -1〜1。真ん中に集まりやすい */
-const hasJobOf=(c,r)=>!!c.job&&c.job!=="無職"&&((toMin(r.we)-toMin(r.ws)+DAY)%DAY)>0;
+const hasJobOf=(c,r)=>!!c.job&&c.job!=="無職"&&(!isF(c)||r.days.length>0)&&((toMin(r.we)-toMin(r.ws)+DAY)%DAY)>0;
 const offDay=(c,r,D)=>hasJobOf(c,r)&&!r.days.includes(D.getDay());
 /* その日の起きる・寝る時間を、設定した時刻から何分ずらすか
    平日:起きるのは±18分くらい。休日:ゆっくり寝て40〜130分遅く起きる。休みの前の夜は夜ふかし */
@@ -635,48 +638,50 @@ function choose(c,t){
  const {u,L,ws,we,work,ds,h,nx}=life(c,t);
  const once=k=>{k=ds+k;if(c.done[k])return false;c.done[k]=1;return true};
  if(Object.keys(c.done).length>30)c.done={};
+  const F=isF(c),TT=F?TF:T;
  const A=(icon,label,k,m,tx,dm,de,dh,code)=>({icon,label,k,code,mins:m[0]+rn()*(m[1]-m[0]),text:say(tx,c),dm,de,dh});
- const hobby=()=>{const hb=R(c.hob);return A("🎯",hb,"free",[45,100],HT[hb]||GEN.map(s=>s.replace("{h}",hb)),10,-8,-6)};
+ const hobby=()=>{const hb=R(c.hob);return A("🎯",hb,"free",[45,100],F?(fht(hb)||FGEN.map(s=>s.replace("{h}",hb))):(HT[hb]||GEN.map(s=>s.replace("{h}",hb))),10,-8,-6)};
  const morning=h>=4&&h<11;
  // 次の予定(仕事の開始・就寝)を通りすぎないように長さを切る
  const cut=(a,to)=>{a.mins=Math.max(5,Math.min(a.mins,to-u));return a};
  const next=work&&u<ws?ws:L;
  const working=work&&u>=ws&&u<we;
  if(u>=L&&!working){
-  const a=A("🌙","睡眠中","sleep",[0,0],T.sl,5,60,-15);
+  const a=A("🌙","睡眠中","sleep",[0,0],TT.sl,5,60,-15);
   let m=nx+rn()*3;if(work&&ws>u)m=Math.min(m,ws-u);
   a.mins=Math.max(5,m);return a;
  }
  if(u<120&&once("w")){
-  const a=A("☀️","起床","rest",[15,30],morning?T.wake:T.wake2,0,5,-5);
+  const a=A("☀️","起床","rest",[15,30],morning?TT.wake:TT.wake2,0,5,-5);
   const p=cohab(c);if(morning&&p&&!busyAt(p.o,t)&&rn()<.5)a.text+=R(["先に起きていた"+p.o.n+"に「おはよう」と声をかけた。",p.o.n+"の寝ぼけた顔を見て、ちょっと笑ってしまった。"]);
   return cut(a,next);
  }
  if(working){
-  if(we-ws>=360&&u>=ws+180&&u<ws+330&&once("l"))return cut(A("🍱",h>=11&&h<15?"お昼ごはん":"休憩ごはん","meal",[30,50],h>=11&&h<15?T.lu:T.meal,6,6,55,"l"),we);
+  if(we-ws>=360&&u>=ws+180&&u<ws+330&&once("l"))return cut(A("🍱",h>=11&&h<15?"お昼ごはん":"休憩ごはん","meal",[30,50],h>=11&&h<15?TT.lu:TT.meal,6,6,55,"l"),we);
   const late=u>(ws+we)/2;
-  return cut(A("💼",c.job,"work",[50,100],late?T.wk2b:T.wk,-1,-12,-6),we);
+  return cut(A("💼",c.job,"work",[50,100],late?TT.wk2b:TT.wk,-1,-12,-6),we);
  }
  if(u<120){
-  if(once("b"))return cut(A("🍞",morning?"朝ごはん":"起きてすぐのごはん","meal",[20,35],morning?T.bf:T.meal,3,5,45,"b"),next);
-  if(work&&u<ws&&ws-u<=90&&once("r"))return cut(A("👟","身支度","rest",[15,30],T.rd,0,-2,0),ws);
+  if(once("b"))return cut(A("🍞",morning?"朝ごはん":"起きてすぐのごはん","meal",[20,35],morning?TT.bf:TT.meal,3,5,45,"b"),next);
+  if(work&&u<ws&&ws-u<=90&&once("r"))return cut(A("👟","身支度","rest",[15,30],TT.rd,0,-2,0),ws);
  }
- if(work&&u<ws&&ws-u<60&&once("r"))return cut(A("👟","身支度","rest",[15,30],T.rd,0,-2,0),ws);
- if(u>=270&&u<450&&!(work&&ws<u)&&once("l"))return cut(A("🍱",h>=11&&h<15?"お昼ごはん":"ごはん","meal",[30,50],h>=11&&h<15?T.lu:T.meal,6,6,55,"l"),next);
- if(u>=660&&u<L-60&&once("d")){const n=h>=17&&h<23;return cut(A("🍽️",n?"晩ごはん":"ごはん","meal",[35,60],n?T.di:T.meal,8,4,60,"d"),next)}
- if(u>=L-150&&once("bath"))return cut(A("🛁","お風呂","rest",[30,50],T.ba,8,4,-4),next);
- if(u>=L-90&&!(work&&u<ws))return cut(A("📖","寝る前の時間","rest",[30,60],T.bd,3,-2,-3),L);
+ if(work&&u<ws&&ws-u<60&&once("r"))return cut(A("👟","身支度","rest",[15,30],TT.rd,0,-2,0),ws);
+ if(u>=270&&u<450&&!(work&&ws<u)&&once("l"))return cut(A("🍱",h>=11&&h<15?"お昼ごはん":"ごはん","meal",[30,50],h>=11&&h<15?TT.lu:TT.meal,6,6,55,"l"),next);
+ if(u>=660&&u<L-60&&once("d")){const n=h>=17&&h<23;return cut(A("🍽️",n?"晩ごはん":"ごはん","meal",[35,60],n?TT.di:TT.meal,8,4,60,"d"),next)}
+ if(u>=L-150&&once("bath"))return cut(A("🛁",F?"水浴び":"お風呂","rest",[30,50],(F&&winM(t)?TF.baW:TT.ba),8,4,-4),next);
+ if(u>=L-90&&!(work&&u<ws))return cut(A(F?"🔥":"📖","寝る前の時間","rest",[30,60],TT.bd,3,-2,-3),L);
+ if(F&&rn()<.62){const fa=forestAct(c,t,h,A,ds);if(fa)return cut(fa,next)}
  const r=rn();
  if(r<.45&&c.hob.length)return cut(hobby(),next);
- if(r<.6&&h>=9&&h<19)return cut(A("🚶","おでかけ","free",[50,110],T.out2,7,-14,-6),next);
- if(r<.75)return cut(A("📱","ネットを見る","free",[25,50],T.nt,3,-3,-3),next);
+ if(r<.6&&h>=9&&h<19)return cut(A("🚶",F?"森の見回り":"おでかけ","free",[50,110],TT.out2,7,-14,-6),next);
+ if(r<.75)return cut(A(F?"🔥":"📱",F?"ひとり時間":"ネットを見る","free",[25,50],TT.nt,3,-3,-3),next);
  if(r<.9){
   const rl=relOf(c);
-  if(rl.length){const x=R(rl),a=A("💬",x.o.n+"とやりとり","free",[20,40],["x"],6,-4,-3);
-   a.text=say(["恋人","同棲"].includes(x.t)?T.chL:T.chO,c,x.o);return cut(a,next)}
-  return cut(A("💬","おしゃべり","free",[20,40],T.ch,6,-4,-3),next);
+  if(rl.length){const x=R(rl),a=A(F?"✉️":"💬",x.o.n+(F?"を想う":"とやりとり"),"free",[20,40],["x"],6,-4,-3);
+   a.text=say(["恋人","同棲"].includes(x.t)?TT.chL:TT.chO,c,x.o);return cut(a,next)}
+  return cut(A(F?"🐦":"💬",F?"ひとりごと":"おしゃべり","free",[20,40],TT.ch,6,-4,-3),next);
  }
- return cut(A("🛋️","くつろぎ","rest",[20,40],T.cu,3,3,-3),next);
+ return cut(A(F?"🔥":"🛋️","くつろぎ","rest",[20,40],TT.cu,3,3,-3),next);
 }
 function applyAct(c,a,dur){
  const st=c.stat,hr=dur/3600000,f=Math.min(1,hr+.3);
@@ -702,13 +707,14 @@ const TRT={
  "ちょっと面倒くさがり":["「あとでいいか」とつぶやいた。","動くまでに少し時間がかかった。"],
  心配性:["ふと「あれ、大丈夫だったかな」と不安になった。","念のため、もう一度確かめている。"]};
 function extra(c,tx,t,k){
- if(t&&k!=="sleep"&&k!=="work"&&rn()<.22){
+ const SE=isF(c)?FSEA:SEA,LD=isF(c)?FLEAD:LEAD,TR2=isF(c)?{...TRT,...FTRT}:TRT;
+  if(t&&k!=="sleep"&&k!=="work"&&rn()<.22){
   const d=new Date(t),h=d.getHours(),mo=d.getMonth()+1,se=mo<=2||mo===12?"冬":mo<=5?"春":mo<=8?"夏":"秋";
-  const pool=rn()<.4?SEA[se]:h<4?LEAD.late:h<10?LEAD.am:h<15?LEAD.noon:h<19?LEAD.eve:LEAD.night;
+  const pool=rn()<.4?SE[se]:h<4?LD.late:h<10?LD.am:h<15?LD.noon:h<19?LD.eve:LD.night;
   tx=R(pool)+tx;
  }
- const tp=c.tr.filter(x=>TRT[x]);
- if(tp.length&&rn()<.2){const x=R(tp);return extra2(c,tx+" "+R(TRT[x]))}
+ const tp=c.tr.filter(x=>TR2[x]);
+ if(tp.length&&rn()<.2){const x=R(tp);return extra2(c,tx+" "+R(TR2[x]))}
  return extra2(c,tx);
 }
 function extra2(c,tx){
@@ -811,6 +817,111 @@ const HM={
  知人:["{b}は用事で{a}の家に寄った。玄関先で少し世間話をしている。","{a}は{b}を家に上げて、お茶を出した。少しぎこちない。"]};
 const MEALH=["{a}が{food}を作って、{b}と一緒に食べている。","{b}は{a}の家で{food}をごちそうになっている。","{a}の家で、{a}と{b}は{food}を囲んでいる。","{a}は{b}のために{food}を用意した。{b}がおいしそうに食べている。","{a}と{b}は{a}の家で、ごはんを食べながら話が弾んでいる。"];
 const MEAL=["{a}と{b}は{food}を一緒に食べている。","{a}と{b}はごはんを食べながら、話が弾んでいる。","{a}は{b}と向かい合って{food}を食べている。","{a}と{b}は{food}を分け合って食べている。おいしい。","{a}は{b}と食卓を囲んでいる。つい食べすぎてしまいそうだ。"];
+/* ---- 森暮らし(c.lf==="forest")用の文と行動 ---- */
+const TF={
+wake:["{n}は鳥のさえずりで目を覚ました。","{n}は毛皮の寝床から這い出して、炉の灰をかき起こした。","{n}は小屋の戸を開けて、朝の冷たい空気を吸い込んだ。","{n}は夜明けの薄明かりの中で目を覚ました。","{n}は寝床で伸びをして、炉に新しい薪をくべた。","{n}は朝露のにおいで目が覚めた。"],
+wake2:["{n}が起きた。毛皮の寝床がまだ名残惜しい。","{n}は炉の火が小さくなっているのに気づいて、薪を足した。","{n}は大きなあくびをしながら、桶の水で顔を洗った。","{n}は目覚めてすぐ、今日やることを指折り数えている。"],
+bf:["{n}は昨夜の残りの干し肉をあぶって、朝ごはんにした。","{n}は炉で湯を沸かして、薬草茶を入れた。","{n}は木の実と干し肉で、朝ごはんをすませた。","{n}は焚き火で焼いた芋を、ふうふう言いながら食べている。","{n}は{food}を朝から食べたい気分らしい。","{n}はぼんやりしながら、温かい汁をすすっている。"],
+rd:["{n}は弓と矢の具合を確かめている。","{n}は腰のナイフを研いで、出かける支度をしている。","{n}は革の靴ひもを結び直した。","{n}は背負い籠に道具を詰めている。"],
+wk:["{n}は{job}として、黙々と手を動かしている。","{n}は{job}の仕事で、森の気配に耳をすませている。","{n}は{job}の道具を手入れしながら、段取りを考えている。","{n}は{job}の合間に、空を見上げて天気を読んだ。","{n}は{job}に集中していて、鳥の声も耳に入らない。"],
+wk2:["{n}は午後の{job}に取り組んでいる。","{n}は{job}で少し手こずっているみたい。","{n}は{job}がひと区切りついて、ほっとした。","{n}は日が傾く前に仕事を終わらせようと急いでいる。"],
+wk2b:["{n}は{job}で少し手こずっているみたい。","{n}は{job}がひと区切りついて、ほっとした。","{n}は日が傾く前に仕事を終わらせようと急いでいる。","{n}は集中が切れてきて、こっそり背伸びした。"],
+lu:["{n}は干し肉をかじりながら、お昼ごはんにした。","{n}は木陰で干した果物をつまんでいる。","{n}は沢の水で喉を潤して、お昼ごはんを食べた。","{n}は{food}を頬張って幸せそうだ。","{n}は切り株に腰かけて、木の実を割っている。"],
+rs:["{n}は木陰に座って、風の音を聞いている。","{n}は食後に薬草茶を飲んで、ひと息ついている。","{n}は切り株に腰かけて、枝の間の光をぼんやり眺めている。","{n}は軽く伸びをして、午後に向けて気持ちを切り替えた。"],
+out:["{n}は森の中を歩いている。落ち葉を踏む音が心地いい。","{n}は見慣れた獣道をたどって、様子を見に行った。","{n}は沢まで足を伸ばして、水の音に耳をすませている。","{n}は倒木の上で足を止めて、森を見渡している。"],
+out2:["{n}は{hobby}のついでに、森を歩いている。","{n}は見慣れた獣道をたどって、様子を見に行った。","{n}は沢まで足を伸ばして、水の音に耳をすませている。","{n}は倒木の上で足を止めて、森を見渡している。","{n}は森の奥の木々の様子を見に、少し遠くまで足を伸ばした。","{n}は獣の足跡を見つけて、しゃがみこんでじっと見ている。"],
+di:["{n}は晩ごはんに、炉で肉を焼いた。","{n}は鍋に干し肉と根菜を入れて、スープを煮込んでいる。","{n}は焚き火を囲んで、晩ごはんを食べている。","{n}は{food}を食べて大満足。","{n}は煮込んだ汁をすすって、ほっとした顔をした。","{n}は炉の火を見つめながら、ゆっくり晩ごはんを食べている。"],
+meal:["{n}は炉であぶった肉を食べている。","{n}は{food}を頬張って幸せそうだ。","{n}は木の椀で温かい汁をすすっている。","{n}は干し果物をつまみながら、ゆっくり食べている。"],
+cu:["{n}は炉のそばで、毛皮にくるまっている。","{n}は小屋の前の切り株で、のんびりしている。","{n}は薬草茶を飲みながら、火のはぜる音を聞いている。","{n}は寝床に寝転がって、屋根の梁を眺めている。"],
+nt:["{n}は星空を見上げて、ぼんやりしている。","{n}は焚き火を見つめながら、今日のことを思い返している。","{n}は炉端で、小さな木の枝を削っている。","{n}は獣の鳴き声に耳をすませて、森の様子をうかがっている。","{n}は縄をなう手を動かしながら、{hobby}のことを考えている。"],
+ch:["{n}は小鳥に向かって、何か話しかけている。","{n}は森の動物に声をかけている。返事はない。","{n}はひとり言をつぶやいている。","{n}は誰か訪ねてこないかと、道の先を眺めている。"],
+chL:["{a}は{b}のことを思い出して、ふっと笑った。","{a}は{b}に渡すつもりで、干し肉を包んでいる。","{a}は{b}に見せたい花を見つけて、そっと摘んだ。","{a}は{b}のことを考えながら、木を削っている。","{a}は{b}に会える日を指折り数えている。"],
+chO:["{a}は{b}に渡す木の実を集めている。","{a}は{b}の近況が気になって、空を見上げた。","{a}は{b}に譲る薬草を束ねている。"],
+ba:["{n}は沢で水浴びをしている。冷たくて気持ちいい。","{n}は湯を沸かして、体を拭いている。","{n}は桶に湯をはって、ゆっくり体を温めている。","{n}は川の水で汗を流して、さっぱりした。"],
+baW:["{n}は湯を沸かして、体を拭いている。","{n}は桶に湯をはって、ゆっくり体を温めている。","{n}は炉の前で湯を使って、冷えた体を温めている。"],
+bd:["{n}は炉の火を小さくして、寝床を整えた。","{n}は明日の獲物を思い描きながら、ナイフを研いでいる。","{n}はそろそろ眠そうにあくびをした。","{n}は戸にかんぬきをかけて、灯を落とした。","{n}は毛皮を寝床に広げて、もぐり込む準備をしている。"],
+sl:["{n}は炉の火を落として眠りについた。","{n}は毛皮にくるまって、すぐ寝息をたてはじめた。","{n}はフクロウの声を聞きながら眠りに落ちた。","{n}は{hobby}のことを考えながら眠りに落ちた。","{n}は寝床にもぐった。森は静かだ。"]};
+const winM=t=>{const m=new Date(t).getMonth()+1;return m<=2||m===12};
+const FGEN=["{n}は{h}の時間。夢中になっている。","{n}は{h}をしている。ずいぶん楽しそうだ。","{n}は{h}に没頭して時間を忘れている。"];
+const FHT={
+読書:["{n}は擦り切れた古い本を、炉の明かりで読んでいる。","{n}は何度も読んだ本の続きを、ゆっくりめくっている。","{n}は気に入った一節を、声に出して読んでみた。"],
+散歩:["{n}は目的もなく森を歩いている。風が気持ちいい。","{n}は見慣れない獣道に入り込んで、小さな発見をした。","{n}は道端のリスに足を止められた。"],
+料理:["{n}は鍋の前で、新しい味付けを試している。","{n}は味見をして首をかしげ、塩を足した。","{n}は小屋からいい匂いをさせている。"],
+お菓子作り:["{n}は木の実と蜂蜜で、素朴なお菓子を焼こうとしている。","{n}は炉の前でそわそわと焼き上がりを待っている。","{n}は焼きたての木の実のお菓子に満足そうだ。"],
+ギター:["{n}は手作りの弦楽器を抱えて、同じフレーズを練習している。","{n}は思いつきのメロディを、小さくつま弾いた。","{n}は弦の張りを調整するのに時間をかけている。"],
+音楽鑑賞:["{n}は風と鳥の声を、音楽のように聞いている。","{n}は鼻歌をうたいながら、森の音に耳をすませている。","{n}は沢のせせらぎに合わせて、小さく口笛を吹いた。"],
+園芸:["{n}は植物に水をやりながら話しかけている。","{n}は新しい芽が出ているのを見つけて喜んだ。","{n}は土いじりに夢中だ。"],
+絵を描くこと:["{n}は樹皮に炭で絵を描いている。","{n}は木の汁や土で色を作って、絵を描いている。","{n}は描きかけの絵を、少し離れて眺めている。"],
+ジョギング:["{n}は獣道を軽快に駆けている。","{n}はいつもより少し長い距離を走ってみた。","{n}は走り終えて、息を整えながら梢を見上げた。"],
+写真:["{n}は気に入った景色を、目に焼きつけるように眺めている。","{n}は炭で景色を小さくスケッチした。","{n}は光の差し込む場所を見つけて、しばらく動かない。"],
+ボードゲーム:["{n}は石と木片の駒を並べて、一人で作戦を練っている。","{n}は盤面をにらんで、ニヤリとした。","{n}は小枝と小石で、遊び道具を作っている。"],
+狩り:["{n}は弓を手に、獲物の気配をうかがっている。","{n}は風向きを読んで、慎重に森を進んでいる。","{n}は矢の飛びを確かめるために、的に向かって弓を引いた。"],
+釣り:["{n}は沢に釣り糸を垂らして、ぼんやり待っている。","{n}は小さな魚を釣り上げて、にんまりした。","{n}は釣果を気にせず、川面の光を眺めている。"],
+木彫り:["{n}は木片を削って、小さな動物を彫っている。","{n}はナイフの刃先を整えながら、木目を読んでいる。","{n}は彫りかけの像を、少し離れて眺めている。"],
+薬草集め:["{n}は薬草を探して、森の奥を歩いている。","{n}は摘んだ薬草を、種類ごとに束ねている。","{n}は見つけた珍しい草を、そっと籠に入れた。"],
+星を眺める:["{n}は夜空を見上げて、星の位置を数えている。","{n}は星の並びで、季節の移ろいを読んでいる。","{n}は流れ星に気づいて、思わず目を見開いた。"]};
+const fht=hb=>FHT[hb]||(/狩|弓|罠/.test(hb)?FHT.狩り:/釣/.test(hb)?FHT.釣り:/彫|工作|木工/.test(hb)?FHT.木彫り:/薬草|山菜|きのこ|採集/.test(hb)?FHT.薬草集め:/星|天体/.test(hb)?FHT.星を眺める:null);
+/* 森の暮らしの用事。l=名前 i=絵文字 m=分 h=時間帯 se=季節 d=1日1回まで w=選ばれやすさ */
+const FACT=[
+{l:"狩り",i:"🏹",m:[90,180],h:[5,17],d:1,w:5,dm:8,de:-16,dh:-10,tx:["{n}は弓を手に、獲物の気配をうかがって森を進んでいる。","{n}は風下に回り込んで、息を殺している。","{n}は茂みの陰で、鹿が通るのをじっと待っている。","{n}は足跡をたどって、獲物を追っている。","{n}は仕留めた獲物に手を合わせて、丁寧に血抜きをしている。","{n}は獲物を担いで、重そうに小屋へ向かっている。"]},
+{l:"罠の見回り",i:"🐾",m:[40,80],h:[5,13],d:1,w:2.5,dm:5,de:-10,dh:-6,tx:["{n}は仕掛けた罠を、ひとつずつ見て回っている。","{n}は罠に小さな獲物がかかっているのを見つけた。","{n}は罠の縄を結び直している。","{n}は空振りの罠に、少し肩を落とした。","{n}は新しい場所に罠を仕掛けようと、地面をじっと見ている。"]},
+{l:"保存肉の仕込み",i:"🍖",m:[60,120],h:[9,19],d:1,w:4,dm:6,de:-8,dh:-2,tx:["{n}は獲物の肉を切り分けて、塩をすり込んでいる。","{n}は肉を薄く切って、干し棚に吊るしている。","{n}は燻製小屋に火をおこして、肉をいぶしはじめた。","{n}は塩漬けの肉をひっくり返して、様子を見ている。","{n}は脂身を煮溶かして、保存用の脂をとっている。","{n}は干し肉の乾き具合を指で確かめて、満足そうにうなずいた。","{n}は燻製の煙に、目をしばたたかせている。"]},
+{l:"保存食の仕込み",i:"🧂",m:[50,100],h:[9,18],d:1,w:1.2,dm:5,de:-6,dh:-2,tx:["{n}は摘んだ果物を薄く切って、干している。","{n}は木の実を砕いて、保存用の袋に詰めている。","{n}は野草を塩で漬けて、甕に重しを乗せた。","{n}は燻製に使う木片を、より分けている。","{n}は冬に備えて、干し野菜を軒先に吊るしている。"]},
+{l:"薪割り",i:"🪓",m:[40,90],h:[7,17],w:1.3,dm:4,de:-14,dh:-6,tx:["{n}は斧を振って、薪を割っている。","{n}は倒木を切って、薪を運んでいる。","{n}は薪を積み上げて、その山を眺めて満足そうだ。","{n}は乾いた枝を拾い集めている。"]},
+{l:"山菜・きのこ採り",i:"🍄",m:[50,110],h:[6,16],se:["春","夏","秋"],d:1,w:1.5,dm:7,de:-8,dh:-5,tx:["{n}は籠いっぱいにきのこを摘んでいる。","{n}は山菜を摘みながら、森の奥へ進んでいる。","{n}は木の実を拾い集めている。リスと取り合いになった。","{n}は食べられる草と毒草を、慎重に見分けながら摘んでいる。"]},
+{l:"水汲み",i:"💧",m:[30,60],h:[6,18],w:1,dm:2,de:-8,dh:-4,tx:["{n}は沢から水を汲んで、桶を運んでいる。","{n}は冷たい沢の水で手を洗って、空を見上げた。","{n}は水桶を担いで、ゆっくり坂道を登っている。"]},
+{l:"釣り",i:"🎣",m:[60,120],h:[5,18],se:["春","夏","秋"],d:1,w:1,dm:8,de:-4,dh:-4,tx:["{n}は沢で釣り糸を垂らして、のんびり待っている。","{n}は小ぶりの魚を釣り上げて、にんまりした。","{n}は魚を串に刺して、塩をふって焼いている。","{n}は釣果がなくても気にせず、川面を眺めている。"]},
+{l:"皮なめし・縫い物",i:"🧵",m:[60,120],h:[9,19],w:1,dm:4,de:-6,dh:-3,tx:["{n}は獣の皮を張って、なめす作業をしている。","{n}は骨の針で、毛皮を丁寧に縫い合わせている。","{n}は革紐を編んで、道具の補修をしている。","{n}は破れた服を繕っている。"]},
+{l:"道具の手入れ",i:"🔪",m:[30,70],h:[7,20],w:1,dm:3,de:-4,dh:-3,tx:["{n}は砥石でナイフを研いでいる。","{n}は弓の弦を張り直している。","{n}は矢羽根を一本ずつ整えている。","{n}は斧の柄のゆるみを直している。"]},
+{l:"畑と薬草",i:"🌿",m:[40,90],h:[7,17],se:["春","夏","秋"],w:1,dm:5,de:-8,dh:-4,tx:["{n}は小さな畑の草をむしっている。","{n}は薬草を摘んで、束ねて軒先に吊るした。","{n}は根菜の育ち具合を確かめている。","{n}は種を蒔いて、土をそっとかぶせた。"]},
+{l:"小屋の修繕",i:"🔨",m:[50,100],h:[8,17],w:.8,dm:3,de:-10,dh:-4,tx:["{n}は小屋の屋根の隙間を、樹皮でふさいでいる。","{n}は雨漏りしそうな箇所を見つけて、直している。","{n}は壁の隙間に泥を詰めている。","{n}は戸の蝶番を直している。"]},
+{l:"雪かき",i:"❄️",m:[30,60],h:[7,16],se:["冬"],w:1.5,dm:1,de:-10,dh:-4,tx:["{n}は小屋の前の雪をかき分けている。","{n}は凍った水瓶の氷を割った。","{n}は雪に埋もれた薪置き場を掘り出している。"]}
+];
+function forestAct(c,t,h,A,ds){
+ const mo=new Date(t).getMonth()+1,se=mo<=2||mo===12?"冬":mo<=5?"春":mo<=8?"夏":"秋";
+ c.fl=c.fl||[];
+ const l=FACT.filter(a=>h>=a.h[0]&&h<a.h[1]&&(!a.se||a.se.includes(se))&&!(a.d&&c.done[ds+"f"+a.l])&&!c.fl.slice(-2).includes(a.l));
+ if(!l.length)return null;
+ let x=rn()*l.reduce((s,a)=>s+(a.w||1),0),a=l[0];
+ for(const q of l){x-=q.w||1;if(x<=0){a=q;break}}
+ if(a.d)c.done[ds+"f"+a.l]=1;
+ c.fl.push(a.l);if(c.fl.length>6)c.fl.shift();
+ return A(a.i,a.l,"free",a.m,a.tx,a.dm,a.de,a.dh);
+}
+const FLEAD={
+ am:["朝霧が木々の間に立ちこめている。","鳥たちが一斉にさえずりはじめた。","木々の間から朝の光が差し込んでいる。","朝露で草がきらきら光っている。"],
+ noon:["木漏れ日が地面にまだら模様を描いている。","森の中は昼でも涼しい。","遠くでキツツキが木を叩いている。"],
+ eve:["木々の影が長くのびてきた。","夕焼けが枝の隙間から赤く見える。","ねぐらへ帰る鳥の声がする。"],
+ night:["森はすっかり暗く、虫の声だけが響いている。","梢の上に星が瞬いている。","どこかでフクロウが鳴いた。"],
+ late:["深い夜で、森は静まりかえっている。","遠くで獣の遠吠えが聞こえた。"]};
+const FSEA={
+ 冬:["雪が音もなく降り積もっている。","吐く息が白い。凍てつく空気だ。","木々が雪をかぶって静まりかえっている。"],
+ 春:["雪解け水の音が森に響いている。","新芽が顔を出しはじめている。","春の風に花の香りが混じっている。"],
+ 夏:["木々の緑が濃く、蝉の声が降ってくる。","木陰が涼しくありがたい。","蒸し暑い空気の中、虫が飛び交っている。"],
+ 秋:["落ち葉が足元でかさかさと鳴っている。","木の実が熟して、森が実りの匂いをしている。","朝晩がぐっと冷え込んできた。"]};
+const FTRT={
+ きれい好き:["ふと小屋の床を掃き始めた。","道具を一つずつ、きちんと並べ直している。"],
+ 好奇心旺盛:["見慣れない足跡が気になって、つい寄り道した。","珍しい草を見つけて、じっと観察している。"]};
+const FNIGHT=["{a}と{b}は炉の火を落として、毛皮の下で寄り添った。ここから先は見守りをお休みします。","{a}は{b}を抱き寄せた。炉の火がぱちりとはぜた。……そっと戸を閉めておこう。","{a}と{b}は同じ毛皮にくるまって、なかなか眠らないようだ。","{a}が{b}の耳元で何かささやくと、{b}は顔を赤くしてうなずいた。二人は寝床へ消えていった。","{a}と{b}は肌を寄せ合って、二人きりの時間を過ごしている。"];
+const FNOON=["{a}と{b}は昼間なのに小屋の戸を閉めて、二人きりの時間を過ごしている。ここから先は見守りをお休みします。","{a}は{b}の手を取って、小屋の奥へ連れていった。……お昼だけど、まあいいか。","{a}と{b}は明るいうちから寄り添って、ゆっくりと甘い時間を過ごした。","{b}が「まだ昼だよ」と笑うと、{a}は{b}を抱き寄せた。そっと戸を閉めておこう。","{a}と{b}はお昼寝のつもりが、なかなか眠らないようだ。"];
+const FM={
+ 恋人:["{a}は{b}に会いにいった。木漏れ日の下で、ゆっくり二人の時間を過ごしている。","{a}と{b}は手をつないで、森の小道を歩いている。","{a}は{b}に、とっておきの木の実の場所を教えてあげた。","{a}と{b}は並んで焚き火にあたっている。","{a}は{b}と{food}を分け合って食べている。","{a}と{b}は{hobby}を一緒に楽しんでいる。顔がゆるんでいる。"],
+ 友人:["{a}は{b}と森の入り口で待ち合わせた。","{a}と{b}は焚き火を囲んで、特に用もなく長話をしている。","{a}は{b}を誘って、森の中を散歩している。","{a}と{b}は{hobby}の話で盛り上がっている。","{a}は{b}と{food}を食べている。"],
+ 家族:["{a}と{b}は焚き火を囲んで、近況を話している。","{a}と{b}は並んで薬草茶を飲んでいる。","{a}と{b}は{food}を囲んで話している。"],
+ 知人:["{a}は{b}と森の道でばったり出会って、立ち話をしている。","{a}は{b}と切り株に腰かけて、世間話をしている。","{a}と{b}は少しぎこちなく、天気の話をしている。"]};
+const FHM={
+ 恋人:["{b}は{a}の小屋に遊びにきた。二人きりでゆっくり過ごしている。","{a}の小屋で、{a}と{b}は炉の前に並んでくつろいでいる。","{a}は{b}を小屋に招いて、薬草茶を淹れた。","{a}と{b}は{a}の小屋で{hobby}を一緒に楽しんでいる。顔がゆるんでいる。","{a}の小屋の毛皮の上で、{b}は{a}にもたれかかっている。","{b}は{a}の小屋に来て、つい長居しそうだ。"],
+ 友人:["{b}は{a}の小屋に遊びにきた。","{a}の小屋で、{a}と{b}は{hobby}の話で盛り上がっている。","{a}は{b}を小屋に呼んで、炉端でおしゃべりしている。","{a}と{b}は{a}の小屋で、のんびり過ごしている。"],
+ 家族:["{b}は{a}の様子を見に、小屋まで立ち寄った。","{a}の小屋で、{a}と{b}は薬草茶を飲みながら近況を話している。","{b}は{a}の小屋でひと息ついている。"],
+ 知人:["{b}は用事で{a}の小屋に寄った。戸口で少し世間話をしている。","{a}は{b}を小屋に上げて、薬草茶を出した。少しぎこちない。"]};
+const FMEALH=["{a}が炉で肉を焼いて、{b}と一緒に食べている。","{b}は{a}の小屋で、温かい汁をごちそうになっている。","{a}の小屋で、{a}と{b}は鍋を囲んでいる。","{a}は{b}のために{food}を用意した。{b}がおいしそうに食べている。","{a}と{b}は{a}の小屋で、ごはんを食べながら話が弾んでいる。"];
+const FMEAL=["{a}と{b}は焚き火で焼いた肉を一緒に食べている。","{a}と{b}はごはんを食べながら、話が弾んでいる。","{a}は{b}と向かい合って{food}を食べている。","{a}と{b}は干し果物を分け合って食べている。おいしい。","{a}は{b}と焚き火を囲んで、つい食べすぎてしまいそうだ。"];
+const FJ={
+ 同棲:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}は炉を囲んで、今日の出来事を話している。","{b}が煮込んだ汁を、{a}がおいしそうに食べている。","{a}と{b}は毛皮の上に並んで、{hobby}の話をしている。","{a}と{b}は肩を寄せて、炉の火を眺めている。"],
+ ルームメイト:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}は小屋の中で、だらだら過ごしている。","{a}と{b}は、次の薪割り当番について話している。"]};
+/* 森暮らしの人が関わる時は、会う場面の文を森用に差し替える(h:1は「家」の主がその人の時だけ) */
+const FLIST=new Map([[MEALH,{l:FMEALH,h:1}],[MEAL,{l:FMEAL}],...Object.keys(HM).map(k=>[HM[k],{l:FHM[k],h:1}]),...Object.keys(M).map(k=>[M[k],{l:FM[k]}]),...Object.keys(J).map(k=>[J[k],{l:FJ[k]}])]);
+const FP=c=>isF(c)?" 暮らし:森で自給自足(電気・スマホ・店は無い。狩り・保存食づくり・薪・採集・水汲みなど)":"";
 function mealOf(c,o,start,end){
  const D0=new Date(start);D0.setHours(0,0,0,0);const w=(h,m)=>D0.getTime()+(h*60+(m||0))*60000;
  const k=start<w(14)&&end>w(11,40)?"l":start<w(20,30)&&end>w(18,15)?"d":null;
@@ -837,7 +948,7 @@ function runAppt(c,ap,start){
   if(start<ap.nt-8*60000)return false;
   grow(relRec(c.id,o.id),2,start);
   const h=ap.host?byId(ap.host):null;
-   fin(c,o,start,start+ap.nd,ap.day?"💗":"🌹",ap.day?"と二人の時間":"と二人の夜",(h?h.n+"の家で、":"")+fill(R(ap.day?NOON:NIGHT),c,o),null,h,ap.day?"で二人の時間":"で二人の夜");
+   fin(c,o,start,start+ap.nd,ap.day?"💗":"🌹",ap.day?"と二人の時間":"と二人の夜",(h?h.n+(isF(h)?"の小屋で、":"の家で、"):"")+fill(R(isF(c)||isF(o)?(ap.day?FNOON:FNIGHT):(ap.day?NOON:NIGHT)),c,o),null,h,ap.day?"で二人の時間":"で二人の夜");
   ap.s=9;return true;
  }
  return false;
@@ -856,11 +967,11 @@ function stepOne(c){
  const hr=new Date(start).getHours(),dv=!lv&&a.k==="free"&&hr>=10&&hr<17&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>x.t==="同棲"&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["d"+[c.id,x.o.id].sort().join()+ds]):null;
  if(lv&&rn()<freqOf(c,lv.o)){
   S.mdone["n"+[c.id,lv.o.id].sort().join()+ds]=1;
-  text=fill(R(NIGHT),c,lv.o);grow(relRec(c.id,lv.o.id),2,start);icon="🌹";label=lv.o.n+"と二人の夜";k="meet";mins=60+rn()*60;
+  text=fill(R(isF(c)||isF(lv.o)?FNIGHT:NIGHT),c,lv.o);grow(relRec(c.id,lv.o.id),2,start);icon="🌹";label=lv.o.n+"と二人の夜";k="meet";mins=60+rn()*60;
   others=[{o:lv.o,label:c.n+"と二人の夜",k:"meet"}];
  }else if(dv&&rn()<freqDOf(c,dv.o)){
   S.mdone["d"+[c.id,dv.o.id].sort().join()+ds]=1;
-  text=fill(R(NOON),c,dv.o);grow(relRec(c.id,dv.o.id),2,start);icon="💗";label=dv.o.n+"と二人の時間";k="meet";mins=60+rn()*60;
+  text=fill(R(isF(c)||isF(dv.o)?FNOON:NOON),c,dv.o);grow(relRec(c.id,dv.o.id),2,start);icon="💗";label=dv.o.n+"と二人の時間";k="meet";mins=60+rn()*60;
   others=[{o:dv.o,label:c.n+"と二人の時間",k:"meet"}];
  }else if(p&&isFree(p.o,start)&&((a.k==="meal"&&rn()<.92)||(a.k==="free"&&u>=600&&rn()<.4))){
   text=together(c,p.o,J[p.t],start);icon=p.t==="同棲"?"💞":"🏠";label=p.o.n+"と"+(a.k==="meal"?a.label:"くつろぎ");
@@ -926,7 +1037,7 @@ function houses(){
  return out;
 }
 const homeOf=id=>houses().find(m=>m.some(c=>c.id===id));
-const houseName=m=>m.map(c=>c.n).join("と")+"の家";
+const houseName=m=>m.map(c=>c.n).join("と")+(m.every(isF)?"の小屋":"の家");
 const METERS=[["m","😊","機嫌",["しょんぼり","ふつう","ごきげん"],35,75],["e","⚡","体力",["へとへと","ふつう","元気"],25,70],["h","🍚","満腹",["はらぺこ","ふつう","満腹"],20,70]];
 function meters(c){
  return '<div class="bars">'+METERS.map(([k,i,name,w,lo,hi])=>{
@@ -988,7 +1099,7 @@ function readRh(old){
 }
 function setForm(){
  const c=byId(sel);if(!c)return;
- $("n").value=c.n;$("ccol").value=effHex(c);$("job").value=c.job;$("hob").value=c.hob.join("、");$("food").value=c.food.join("、");$("tr").value=c.tr.join("、");lockAd(c.no);rhForm(rh(c));
+ $("n").value=c.n;$("ccol").value=effHex(c);$("job").value=c.job;$("hob").value=c.hob.join("、");$("food").value=c.food.join("、");$("tr").value=c.tr.join("、");$("lf").value=c.lf||"";lockAd(c.no);rhForm(rh(c));
  showActs();
 }
 // 行動文の編集(1行に1つ)
@@ -1069,12 +1180,14 @@ $("upd").onclick=()=>{
  c.n=$("n").value.trim()||"名無し";c.job=$("job").value.trim();
   {const nc=$("ccol").value;if(nc&&nc.toLowerCase()!==effHex(c))setColor(c,nc)}
  c.hob=hb;c.food=fd;c.tr=tr;if(c.job&&!isMinor(c.job))c.no=$("ad").checked;
+  const lf0=c.lf||"";if($("lf").value==="forest")c.lf="forest";else delete c.lf;const lfCh=lf0!==(c.lf||"");
   const before=JSON.stringify(rh(c)),r=readRh(rh(c));
+   if(lfCh){if(c.lf==="forest")r.days=[];else if(!r.days.length)r.days=[1,2,3,4,5]}
   if(toMin(r.wake)===toMin(r.bed)){$("rhm").textContent="起きる時間と寝る時間は、別の時刻にしてください。";return}
   c.rh=r;
   const changed=before!==JSON.stringify(r);
   // リズムを変えたら、今の行動を切り上げてすぐ反映する
-  if(changed){c.cur.end=S.now;c.done={};stepTo()}
+  if(changed||lfCh){c.cur.end=S.now;c.done={};if(lfCh)c.rc=[];stepTo()}
   all();
   if(changed)$("rhm").textContent=S.plan&&S.plan.ids.includes(c.id)?"保存しました。AIの予定には「今日の予定を作り直す」で反映されます。":"保存しました。今の行動から反映しています。";
 };
@@ -1083,7 +1196,7 @@ $("aigen").onclick=async()=>{
  if(!syOn()){$("rhm").textContent="右上の歯車の「つなぐ」で接続URLを入れると使えます。";return}
  const b=$("aigen");b.disabled=true;$("rhm").textContent="行動文を作っています…";
  const pr=`日常を見守るゲームのキャラクターの、日常の一場面を表す短い文を20個作ってください。
-キャラ:${c.n} 職業:${c.job||"未設定(決めない)"} 趣味:${c.hob.join("、")||"未設定(決めない)"} 好物:${c.food.join("、")||"未設定(決めない)"} 性格:${c.tr.join("、")||"未設定(決めない)"}
+キャラ:${c.n} 職業:${c.job||"未設定(決めない)"} 趣味:${c.hob.join("、")||"未設定(決めない)"} 好物:${c.food.join("、")||"未設定(決めない)"} 性格:${c.tr.join("、")||"未設定(決めない)"}${isF(c)?" 暮らし:電気もスマホも店もない森の自給自足(狩り・保存食・薪など)。現代の道具や言葉は出さない":""}
 本人は{n}と書きます。大切な相手がいる場面は{b}と書きますが、全体の3割までにして、相手がその場にいない場面にしてください。
 1つ25〜45字。「{n}は…。」の形。場面や動作はそれぞれ変えて、似た文を作らないこと。性的な描写や事件は入れない。未設定の項目は勝手に決めない。
 JSONだけを返してください: {"acts":["…"]}`;
@@ -1289,8 +1402,8 @@ function planPrompt(m,out,done,fixed,lite,P){
  const cast=[...m,...out],no=c=>cast.indexOf(c)+1;
  const cut=(a,n)=>(a||[]).slice(0,n).join("、").slice(0,120);
  const people=cast.map(c=>m.includes(c)
-  ?`${no(c)}. ${c.n}(${c.job||"職業未設定"}) ${rhText(c)} 性格:${cut(c.tr,5)} 趣味:${cut(c.hob,3)} 好物:${cut(c.food,3)}${c.acts?" 行動例:"+c.acts.slice(0,3).join(" ").replaceAll("{n}",c.n).replaceAll("{b}","相手").slice(0,200):""}`
-  :`${no(c)}. ${c.n}(${c.job||"職業未設定"}) ${rhText(c)} 趣味:${cut(c.hob,3)} ←別の家の人。この人と会う予定にだけ番号を使い、この人だけの予定は作らない`).join("\n");
+  ?`${no(c)}. ${c.n}(${c.job||"職業未設定"}) ${rhText(c)}${FP(c)} 性格:${cut(c.tr,5)} 趣味:${cut(c.hob,3)} 好物:${cut(c.food,3)}${c.acts?" 行動例:"+c.acts.slice(0,3).join(" ").replaceAll("{n}",c.n).replaceAll("{b}","相手").slice(0,200):""}`
+  :`${no(c)}. ${c.n}(${c.job||"職業未設定"}) ${rhText(c)}${FP(c)} 趣味:${cut(c.hob,3)} ←別の家の人。この人と会う予定にだけ番号を使い、この人だけの予定は作らない`).join("\n");
  const rels=S.rels.filter(r=>{const a=byId(r.a),b=byId(r.b);return a&&b&&cast.includes(a)&&cast.includes(b)&&(m.includes(a)||m.includes(b))})
   .map(r=>`${byId(r.a).n}と${byId(r.b).n}は${r.t}(${affWord(affOf(r))}${r.fight?"・気まずい":""})`).join("、").slice(0,500);
  const past=lite?"":S.log.filter(e=>e.w.length>1&&e.w.every(id=>m.some(c=>c.id===id))&&e.i!=="🌹").slice(-5).map(e=>e.x).join(" ").slice(0,300);
@@ -1529,8 +1642,8 @@ document.addEventListener("visibilitychange",()=>{if(RO){if(!document.hidden)roP
 <script>
 (function(){
 const q=id=>document.getElementById(id);
-const HOB={読書:'read',散歩:'walk',ジョギング:'run',音楽鑑賞:'nod',ギター:'nod',ネットサーフィン:'phone',ゲーム:'phone',映画鑑賞:'sit',園芸:'sit',絵を描くこと:'think',ボードゲーム:'think',写真:'walk'};
-const IC={'☀️':'stretch','👟':'idle','🛁':'sit','📖':'read','📱':'phone','💬':'phone','🛋️':'sit','🚶':'walk','🌹':'sit','💼':'think','🌙':'sleep'};
+const HOB={読書:'read',散歩:'walk',ジョギング:'run',音楽鑑賞:'nod',ギター:'nod',ネットサーフィン:'phone',ゲーム:'phone',映画鑑賞:'sit',園芸:'sit',絵を描くこと:'think',ボードゲーム:'think',写真:'walk',狩り:'walk',釣り:'sit',木彫り:'think',薬草集め:'walk',星を眺める:'sit'};
+const IC={'☀️':'stretch','👟':'idle','🛁':'sit','📖':'read','📱':'phone','💬':'phone','🛋️':'sit','🚶':'walk','🌹':'sit','💼':'think','🌙':'sleep','🏹':'walk','🐾':'walk','🍄':'walk','💧':'walk','❄️':'walk','🎣':'sit','🌿':'sit','🔥':'sit','🍖':'think','🧂':'think','🧵':'think','🔪':'think','🔨':'think','✉️':'think','🐦':'wave'};
 const TOG=['idle','nod','wave','cheer','idle','nod'],KIND={work:'think',rest:'sit',free:'idle'};
 /* AIが作った行動(絵文字も言葉も自由)は、言葉から動きを選ぶ */
 const KW=[[/走っ|ジョギング|ランニング|駆け|ダッシュ/,'run'],[/散歩|歩い|買い物|買物|出かけ|おでかけ|通勤|通学|登校|下校|出勤|帰り道|移動|向かっ/,'walk'],[/読書|本を|読んで|読みふけ|漫画|小説/,'read'],[/スマホ|ネット|SNS|動画|ゲーム|メッセージ|通話|電話|検索|LINE|チャット/,'phone'],[/コーヒー|お茶|紅茶|ジュース|飲み|ドリンク|乾杯/,'drink'],[/食べ|ごはん|ご飯|ランチ|朝食|昼食|夕食|おやつ|ケーキ|スイーツ|ラーメン|カレー/,'eat'],[/眠|寝|うたた|昼寝/,'sleep'],[/起き|起床|伸び|ストレッチ|体操/,'stretch'],[/お風呂|入浴|くつろ|ソファ|休憩|ひと息|テレビ|映画|ぼーっと|のんびり|座/,'sit'],[/おじぎ|お辞儀|挨拶|あいさつ|謝/,'bow'],[/驚|びっくり/,'surprise'],[/怒|ムッと|イライラ/,'angry'],[/悲し|泣|落ち込|しょんぼり/,'sad'],[/喜|嬉し|はしゃ|ばんざい|祝|大笑い|笑い合/,'cheer'],[/手を振|おはよう|ただいま|行ってきます|見送/,'wave'],[/うなずい|音楽|ギター|歌|鼻歌|相槌/,'nod'],[/仕事|作業|勉強|授業|会議|執筆|考え|悩|集中|宿題|レポート|制作|描い/,'think']];
@@ -1556,8 +1669,8 @@ function isOut(c){const u=c.cur||{},k=u.k,i=u.icon;
  if(u.at&&byId(u.at))return false;
  if(k==='work')return!/在宅|リモート|自宅|家で/.test(aiText(c));
  if(i==='🌹'||i==='💞'||i==='🏠'||i==='🛁')return false;
- if(['🚶','💕','🤝','🏡','👋'].includes(i))return true;
- if(i==='🎯')return/散歩|ジョギング/.test(u.label||'');
+ if(['🚶','💕','🤝','🏡','👋','🏹','🐾','🍄','💧','🎣','🪓','🌿','❄️'].includes(i))return true;
+ if(i==='🎯')return/散歩|ジョギング|狩|釣り|薬草|山菜|星/.test(u.label||'');
  return OUTK.test(aiText(c).replace(/(出かけ|外出)[るよう]*(準備|支度|前)/g,''))}
 const pair=(c,d)=>(c.cur.end===d.cur.end&&c.cur.label===d.cur.label)||(c.cur.label||'').includes(d.n)||(d.cur.label||'').includes(c.n);
 function clusters(list,fn){fn=fn||pair;const g=[];list.forEach(c=>{const f=g.filter(x=>x.some(d=>fn(c,d)));if(!f.length)g.push([c]);else{f[0].push(c);for(let j=1;j<f.length;j++){f[0].push(...f[j]);g.splice(g.indexOf(f[j]),1)}}});return g}
@@ -1615,9 +1728,9 @@ const mix=(a,b,t)=>{const A=hexv(a),B=hexv(b);return'#'+A.map((v,i)=>Math.round(
 function ell(g,cx,cy,rx,ry,col){g.fillStyle=col;for(let dy=-ry;dy<=ry;dy++){const hw=Math.round(rx*Math.sqrt(Math.max(0,1-dy*dy/(ry*ry+.01))));g.fillRect(cx-hw,cy+dy,hw*2+1,1)}}
 function pill(g,txt){g.font='700 17px '+FONT;g.textAlign='left';const w=Math.ceil(g.measureText(txt).width)+30;g.fillStyle='rgba(20,24,40,.55)';g.fillRect(12,12,w,30);g.fillStyle='#ffd966';g.fillRect(12,12,6,30);g.fillStyle='#fff';g.fillText(txt,27,33)}
 /* 背景は小さな絵(1マス=3px)として描いてから拡大する */
-function bgOf(kind,W,H,td){const key=kind+td.w+W,e=BG[kind];if(e&&e.key===key)return e.c;
+function bgOf(kind,W,H,td){const key=kind+td.w+W+(kind.length>1?forestPal(td).se:''),e=BG[kind];if(e&&e.key===key)return e.c;
  const c=document.createElement('canvas');c.width=W/PX;c.height=H/PX;const g=c.getContext('2d');
- (kind==='o'?bgOut:bgHouse)(g,c.width,c.height,Math.floor(c.height*.62),td);BG[kind]={key,c};return c}
+ ({o:bgOut,h:bgHouse,of:bgForest,hf:bgHut}[kind])(g,c.width,c.height,Math.floor(c.height*.62),td);BG[kind]={key,c};return c}
 function bgHouse(g,w,h,FY,td){const N=td.d,wood=N?'#4d3f52':'#9a7650',woodD=N?'#3a2f40':'#7b5a3a',bl='#000000';
  g.fillStyle=td.w;g.fillRect(0,0,w,FY);
  g.fillStyle=mix(td.w,N?'#ffffff':'#c9a47a',.12);for(let y=6;y<FY-16;y+=10)for(let x=((y/10|0)%2?4:9);x<w;x+=10)g.fillRect(x,y,2,2);
@@ -1660,6 +1773,88 @@ function bgOut(g,w,h,FY,td){const N=td.d,bl='#000000';
  g.fillStyle=N?'#8a8aa8':'#fffbe8';for(let x=2;x<w;x+=14)g.fillRect(x,FY+23,7,1);
  [14,84,148].forEach(x=>{g.fillStyle=N?'#3b2f2f':'#8b6b4a';g.fillRect(x-1,FY+2,3,9);ell(g,x,FY-4,7,8,N?'#1f3b30':'#4f9a5c');ell(g,x-1,FY-6,5,6,N?'#2a4d3e':'#6fbf78')});
  [[40,FY+6],[60,FY+8],[120,FY+5],[135,FY+9],[30,h-4],[100,h-3],[150,h-5]].forEach(([x,y],i)=>{g.fillStyle=i%2?'#f7d96b':'#f2a0b8';g.fillRect(x,y,1,1)})}
+/* ---- 森暮らしの背景(外=森 / 中=丸太小屋) ---- */
+const hsh=i=>{let x=Math.imul(i+1,2654435761)>>>0;x^=x>>>15;return(Math.imul(x,2246822519)>>>0)%1000/1000};
+function forestPal(td){const m=new Date(S.now).getMonth()+1,se=m<=2||m===12?'冬':m<=5?'春':m<=8?'夏':'秋',N=td.d;
+ const P={春:{g:'#86bf72',c1:'#2f7a4f',c2:'#4a9a62',lf:'#86d08c',fl:'#f2a0b8'},夏:{g:'#6fae5f',c1:'#2a6e46',c2:'#3f8c58',lf:'#5fb36a',fl:'#f7d96b'},秋:{g:'#a9a65a',c1:'#3a6a45',c2:'#c9833a',lf:'#e0a043',fl:'#d9603a'},冬:{g:'#e6eef3',c1:'#2d5a4a',c2:'#41705e',lf:'#d5e2ea',fl:'#ffffff'}}[se];
+ const o={...P,se,N};if(N)for(const k of['g','c1','c2','lf'])o[k]=mix(P[k],'#0b1030',.55);return o}
+function pine(g,cx,by,hh,col,snow){const n=Math.max(2,Math.round(hh/8));
+ for(let t=0;t<n;t++){const y0=by-hh+Math.round(t*hh*.8/n),th=Math.round(hh*1.1/n)+2,mw=Math.round((t+1)*hh*.36/n)+1;
+  for(let d=0;d<th;d++){const hw=Math.round(mw*d/th);g.fillStyle=snow&&d<2?'#ffffff':col;g.fillRect(cx-hw,y0+d,hw*2+1,1)}}
+ g.fillStyle='#5a4130';g.fillRect(cx,by-1,2,3)}
+function oak(g,cx,by,r,P,tr){g.fillStyle=tr;g.fillRect(cx-1,by-r,3,r+3);ell(g,cx,by-r-2,r,Math.round(r*.9),P.c2);ell(g,cx-2,by-r-4,Math.round(r*.55),Math.round(r*.5),P.lf)}
+function bgForest(g,w,h,FY,td){const P=forestPal(td),N=P.N,W_=P.se==='冬',bl='#000000',top=td.s,end=N?'#3b4278':'#f7efe0';
+ for(let i=0;i<8;i++){g.fillStyle=mix(top,end,i/7);g.fillRect(0,Math.round(i*FY/8),w,Math.ceil(FY/8)+1)}
+ if(N){g.fillStyle='#fff7c8';for(let i=0;i<14;i++)g.fillRect(Math.floor(hsh(i)*w),Math.floor(hsh(i+40)*FY*.5),1,1);ell(g,Math.round(w*.7),22,4,4,'#fff7c8')}
+ g.fillStyle=mix(P.c1,N?'#27345a':top,N?.4:.55);for(let x=0;x<w;x++){const hh=16+Math.round(6*Math.sin(x/13)+3*Math.sin(x/5+1));g.fillRect(x,FY-hh,1,hh)}
+ for(let x=-2;x<w+6;x+=7){const j=hsh(x+300);pine(g,x+Math.round(j*4),FY-1,16+Math.round(j*10),mix(P.c1,N?'#27345a':top,N?.25:.45),W_)}
+ g.fillStyle=P.g;g.fillRect(0,FY,w,h-FY);
+ for(let x=3;x<w+8;x+=13){const j=hsh(x+7),cx=x+Math.round(j*6);
+  if((P.se==='秋'&&j>.55)||(P.se==='春'&&j>.7))oak(g,cx,FY+5,9+Math.round(j*3),P,N?'#2a2020':'#6b4a33');
+  else pine(g,cx,FY+5,26+Math.round(j*14),j>.5?P.c1:mix(P.c1,P.c2,.5),W_)}
+ g.fillStyle=mix(P.g,bl,.12);for(let i=0;i<80;i++)g.fillRect(Math.floor(hsh(i+100)*w),FY+12+Math.floor(hsh(i+200)*(h-FY-12)),1,1);
+ if(!W_)for(let i=0;i<16;i++){g.fillStyle=P.fl;g.fillRect(Math.floor(hsh(i+300)*w),FY+12+Math.floor(hsh(i+400)*(h-FY-14)),1,1)}
+ const pc=N?'#3d3430':W_?'#d7dfe5':'#b79b72';
+ for(let y=FY+8;y<h;y++){const t=(y-FY-8)/(h-FY-8),cx=Math.round(w*.52+Math.sin(y/9)*5*(1-t*.5)),hw=Math.round(8+t*26);g.fillStyle=pc;g.fillRect(cx-hw,y,hw*2,1);g.fillStyle=mix(pc,bl,.12);g.fillRect(cx-hw,y,1,1);g.fillRect(cx+hw-1,y,1,1)}
+ if(!W_)[[.12,.3],[.86,.45],[.3,.9]].forEach(([fx,fy])=>{const x=Math.round(w*fx),y=FY+12+Math.round((h-FY-14)*fy);g.fillStyle='#f4eadb';g.fillRect(x,y,2,3);g.fillStyle=N?'#8a3a3a':'#d9534f';g.fillRect(x-2,y-2,6,3);g.fillStyle='#fff';g.fillRect(x-1,y-2,1,1);g.fillRect(x+2,y-1,1,1)});
+ {const lx=Math.round(w*.74),ly=FY+24,lc=N?'#33261f':'#7a5638';g.fillStyle=lc;g.fillRect(lx,ly,20,6);g.fillStyle=mix(lc,bl,.25);g.fillRect(lx,ly+5,20,1);ell(g,lx,ly+3,3,3,mix(lc,'#ffffff',.25));ell(g,lx,ly+3,1,1,lc)}
+ ell(g,Math.round(w*.32),FY+30,5,3,N?'#3a3f55':'#9aa0a8');ell(g,Math.round(w*.32)-1,FY+29,3,2,N?'#4a5068':'#b9bec5');
+ const tk=N?'#2b2220':'#6b4a33',tkd=mix(tk,bl,.25);
+ if(w>=140)[[0,9],[w-8,8]].forEach(([x,tw])=>{g.fillStyle=tk;g.fillRect(x,0,tw,FY+16);g.fillStyle=tkd;for(let y=2;y<FY+16;y+=6)g.fillRect(x+((y/6|0)%2?2:5),y,1,4);g.fillStyle=mix(tk,'#ffffff',.12);g.fillRect(x?x+1:tw-2,0,1,FY+16);ell(g,x+Math.round(tw/2),FY+16,Math.round(tw/2)+3,3,tk)});
+ for(let x=0;x<w+6;x+=5){const j=hsh(x+500);ell(g,x,0,8,6+Math.round(j*5),mix(P.c1,bl,N?.2:.1));ell(g,x+3,-1,6,4+Math.round(j*3),W_?P.lf:P.c2)}
+ if(!N)for(const[x0,ww]of[[w*.3,7],[w*.55,5],[w*.7,8]])for(let y=0;y<FY+14;y++){g.fillStyle='rgba(255,246,190,.10)';g.fillRect(Math.round(x0+y*.35),y,ww,1)}
+ if(W_){g.fillStyle='#ffffff';for(let i=0;i<30;i++)g.fillRect(Math.floor(hsh(i+600)*w),Math.floor(hsh(i+700)*h),1,1)}
+ if(N){g.fillStyle='rgba(15,15,50,.22)';g.fillRect(0,0,w,h)}
+ /* たき火 */
+ {const fx=Math.round(w*.16),fy=FY+26;
+  ell(g,fx,fy,N?16:11,N?7:5,N?'rgba(255,160,60,.22)':'rgba(255,170,80,.10)');ell(g,fx,fy,N?9:6,N?4:3,N?'rgba(255,190,90,.3)':'rgba(255,190,90,.14)');
+  g.fillStyle='#5a3d2a';g.fillRect(fx-6,fy,12,2);g.fillRect(fx-4,fy-1,8,2);
+  ell(g,fx,fy-4,3,4,'#f08a2a');ell(g,fx,fy-3,2,3,'#ffd35a');g.fillStyle='#fff3b0';g.fillRect(fx,fy-4,1,2)}
+ if(N&&!W_){for(let i=0;i<10;i++){const x=Math.floor(hsh(i+800)*w),y=FY-8+Math.floor(hsh(i+900)*(h-FY+4));g.fillStyle='rgba(232,255,138,.35)';g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);g.fillStyle='#e8ff8a';g.fillRect(x,y,1,1)}}}
+function bgHut(g,w,h,FY,td){const N=td.d,bl='#000000',wood=N?'#4a3a3c':'#9a7248',woodD=mix(wood,bl,.25),woodL=mix(wood,'#ffffff',.12);
+ for(let y=0,r=0;y<FY;y+=7,r++){g.fillStyle=r%2?wood:mix(wood,bl,.06);g.fillRect(0,y,w,7);g.fillStyle=woodD;g.fillRect(0,y+6,w,1);g.fillStyle=woodL;g.fillRect(0,y,w,1);
+  for(let k=0;k<4;k++){const x=Math.floor(hsh(r*9+k)*w);g.fillStyle=woodD;g.fillRect(x,y+2,3,1)}}
+ const fl=N?'#3a2c2f':'#6f5236';g.fillStyle=fl;g.fillRect(0,FY,w,h-FY);
+ for(let y=FY+7,r=0;y<h;y+=7,r++){g.fillStyle=mix(fl,bl,.22);g.fillRect(0,y,w,1);for(let x=(r%2?18:0);x<w;x+=36)g.fillRect(x,y-7,1,7)}
+ g.fillStyle=mix(wood,bl,.35);g.fillRect(0,FY-3,w,3);
+ const rc=N?'#4a3a32':'#8a6a4a',cy=FY+Math.round((h-FY)*.55);
+ ell(g,Math.round(w/2),cy,Math.round(w*.26),9,mix(rc,bl,.3));ell(g,Math.round(w/2),cy,Math.round(w*.26)-3,7,rc);ell(g,Math.round(w/2),cy,Math.round(w*.26)-12,4,mix(rc,'#ffffff',.12));
+ /* 暖炉 */
+ const hx=Math.round(w*.18);
+ g.fillStyle='#8d8a84';g.fillRect(hx-14,12,28,FY-12);
+ g.fillStyle='#6f6c67';for(let y=14;y<FY;y+=6){g.fillRect(hx-14,y,28,1);for(let x=hx-14+((y/6|0)%2?4:9);x<hx+14;x+=10)g.fillRect(x,y-6,1,6)}
+ g.fillStyle='#1d1a1c';g.fillRect(hx-9,FY-22,18,22);g.fillStyle='#5a3d2a';g.fillRect(hx-7,FY-2,14,2);
+ g.fillStyle='#3a3a3e';g.fillRect(hx,FY-22,1,6);ell(g,hx,FY-12,6,4,'#2c2c30');g.fillStyle='#4a4a50';g.fillRect(hx-6,FY-14,12,1);
+ /* 窓 */
+ const wx=w-58,wy=14,ww=34,wh=28;
+ g.fillStyle=woodD;g.fillRect(wx-3,wy-3,ww+6,wh+6);
+ for(let i=0;i<3;i++){g.fillStyle=mix(td.s,N?'#3b4278':'#ffffff',i*.22);g.fillRect(wx,wy+Math.round(i*wh/3),ww,Math.ceil(wh/3))}
+ if(N){g.fillStyle='#fff7c8';[[5,5],[14,14],[26,7],[22,18]].forEach(([x,y])=>g.fillRect(wx+x,wy+y,1,1))}
+ const sw=forestPal(td).se==='冬';pine(g,wx+8,wy+wh,16,N?'#1d2f3a':'#3f8a58',sw);pine(g,wx+22,wy+wh,22,N?'#1d2f3a':'#2f7a4f',sw);pine(g,wx+30,wy+wh,12,N?'#1d2f3a':'#4a9a62',sw);
+ g.fillStyle=wood;g.fillRect(wx+ww/2-1,wy,2,wh);g.fillRect(wx,wy+wh/2-1,ww,2);g.fillRect(wx-5,wy+wh+3,ww+10,3);
+ g.fillStyle=woodL;g.fillRect(wx-9,wy-3,5,wh+6);g.fillRect(wx+ww+4,wy-3,5,wh+6);
+ /* 干し肉と薬草の干し竿 */
+ const rx0=Math.round(w*.37),rx1=Math.round(w*.62);
+ g.fillStyle=woodD;g.fillRect(rx0,13,rx1-rx0,2);
+ for(let x=rx0+3,i=0;x<rx1-2;x+=5,i++){const j=hsh(i+60),len=8+Math.round(j*7);
+  if(i%4===3){g.fillStyle='#6a9a55';g.fillRect(x,15,2,len-2);g.fillStyle='#8cbf70';g.fillRect(x,15,1,len-4)}
+  else{g.fillStyle=j>.5?'#8c3b2e':'#6b2a22';g.fillRect(x,15,2,len);g.fillStyle='#b5584a';g.fillRect(x,15,1,3)}}
+ /* 棚と壺 */
+ g.fillStyle=woodD;g.fillRect(rx0,40,rx1-rx0,2);g.fillStyle=woodL;g.fillRect(rx0,40,rx1-rx0,1);
+ [[0,'#b5654a'],[10,'#9c533c'],[22,'#b5654a']].forEach(([dx,cl])=>{const x=rx0+4+dx;ell(g,x+3,36,4,4,cl);g.fillStyle=mix(cl,bl,.2);g.fillRect(x,32,7,1)});
+ g.fillStyle='#9ec7c0';g.fillRect(rx0+38,31,6,9);g.fillStyle='#c8e3de';g.fillRect(rx0+39,32,1,6);g.fillStyle=woodD;g.fillRect(rx0+37,30,8,2);
+ /* 弓と矢筒 */
+ const bx=Math.round(w*.31);
+ for(let dy=-13;dy<=13;dy++){const off=Math.round(5*(1-(dy/13)*(dy/13)));g.fillStyle='#6b4a33';g.fillRect(bx+off,28+dy,1,1)}
+ g.fillStyle='#e8e0c8';g.fillRect(bx,15,1,26);g.fillStyle='#5a4130';g.fillRect(bx+9,22,5,16);g.fillStyle='#e8e0c8';g.fillRect(bx+10,19,1,3);g.fillRect(bx+12,18,1,4);
+ /* 毛皮 */
+ const px=Math.round(w*.67);g.fillStyle='#c9a77a';g.fillRect(px,12,16,22);g.fillStyle='#b08f63';g.fillRect(px+3,16,4,4);g.fillRect(px+9,22,4,5);for(let x=0;x<16;x+=4){g.fillStyle='#c9a77a';g.fillRect(px+x,34,2,3)}
+ /* 薪 */
+ for(let r=0;r<3;r++)for(let c=0;c<4-r;c++){const x=w-34+c*7+r*3,y=FY+12-r*5;ell(g,x,y,3,3,'#7a5638');ell(g,x,y,2,2,'#c9a47a')}
+ if(N){g.fillStyle='rgba(15,15,50,.22)';g.fillRect(0,0,w,h)}
+ /* 炎の明かり */
+ ell(g,hx,FY-4,N?46:30,N?22:14,N?'rgba(255,150,60,.10)':'rgba(255,150,60,.05)');ell(g,hx,FY-4,N?30:20,N?14:9,N?'rgba(255,170,70,.14)':'rgba(255,170,70,.07)');ell(g,hx,FY-4,N?16:11,N?7:5,N?'rgba(255,190,90,.2)':'rgba(255,190,90,.1)');
+ ell(g,hx,FY-6,5,7,'#f08a2a');ell(g,hx,FY-5,3,5,'#ffd35a');g.fillStyle='#fff3b0';g.fillRect(hx,FY-6,1,3)}
 /* 何をしているかのドットアイコン(9×9)。動きの種類ごとに1つ */
 const IMG={
 sleep:['dddddd...','....d....','...d.....','..d......','dddddd...','.....dddd','.......d.','......d..','.....dddd'],
@@ -1715,10 +1910,10 @@ const gd=q('gearp');q('gear').onclick=()=>gd.showModal();q('gclose').onclick=()=
 gd.addEventListener('click',e=>{if(e.target===gd)gd.close()});
 loadIcons();
 function iconKey(c,a){const u=c.cur||{};if(['idle','nod','wave','cheer'].includes(a)&&(u.k==='meet'||(u.label&&S.chars.some(d=>d!==c&&u.label.includes(d.n)))))return'heart';return a}
-function scene(cv,kind,title,groups,emptyMsg){
+function scene(cv,kind,title,groups,emptyMsg,fo){
  const g=cv.getContext('2d'),W=cv.width,H=cv.height,td=tod(),FY=Math.round(H*.62);
  g.imageSmoothingEnabled=false;
- g.drawImage(bgOf(kind,W,H,td),0,0,W,H);
+ g.drawImage(bgOf(fo?kind+'f':kind,W,H,td),0,0,W,H);
  pill(g,title);
  const m=groups.length,ink=td.d?'#fff':'#343a36';g.textAlign='center';
  if(!m){g.font='700 19px '+FONT;g.fillStyle=ink;g.fillText(emptyMsg,W/2,H*.52);return''}
@@ -1738,8 +1933,8 @@ function drawRoom(){
  const cv=q('room'),co=q('outside');if(!cv||cv.offsetParent===null||typeof S==='undefined'||!S.chars)return;
  const all=home==='all',L=all?S.chars:(typeof homeOf==='function'&&homeOf(home))||[];if(!L.length)return;
  const cl=clusters(S.chars.filter(isOut)).filter(r=>r.some(c=>L.includes(c)));
- const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(S.chars.filter(c=>!isOut(c)&&(c.cur&&c.cur.at&&byId(c.cur.at)?L.some(x=>x.id===c.cur.at):L.includes(c))),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です');
- const b=scene(co,'o','🌳 おでかけ',cl,'お出かけ中の人はいません');
+ const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(S.chars.filter(c=>!isOut(c)&&(c.cur&&c.cur.at&&byId(c.cur.at)?L.some(x=>x.id===c.cur.at):L.includes(c))),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です',L.every(isF));
+ const cf=cl.length>0&&cl.every(r=>r.every(isF)),b=scene(co,'o',cf?'🌲 森の中':'🌳 おでかけ',cl,'お出かけ中の人はいません',cf);
  const lab='おうち:'+a+' / おでかけ:'+b;if(cv.dataset.l!==lab){cv.dataset.l=lab;cv.setAttribute('aria-label','おうちの様子 '+a);co.setAttribute('aria-label','おでかけ中の様子 '+b)}}
 let lastSel=null;
 q('dotmouth').oninput=e=>{const c=byId(sel),v=Math.round(+e.target.value);if(!c||!(v>=16&&v<=38))return;c.mouth=v;save();edited()};
