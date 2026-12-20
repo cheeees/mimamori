@@ -1522,6 +1522,17 @@ async function wcall(body){
 }
 function edited(){if(!syOn())return;sy.dirty=1;syKeep();clearTimeout(syTimer);syTimer=setTimeout(sync,4000)}
 // 今の状態を2つのファイル用に分ける / 2つを読み込んで1つの状態に戻す
+/* ファイルに保存する時の整形: 一番外側の項目ごと、配列は1件ごと、連想は1項目ごとに改行 */
+function pj(o){
+ if(!o||typeof o!=="object"||Array.isArray(o))return JSON.stringify(o);
+ const out=[];
+ for(const k of Object.keys(o)){
+  const v=o[k];let t;
+  if(Array.isArray(v))t=v.length?"[\n"+v.map(x=>"    "+JSON.stringify(x)).join(",\n")+"\n  ]":"[]";
+  else if(v&&typeof v==="object"){const kk=Object.keys(v);t=kk.length?"{\n"+kk.map(a=>"    "+JSON.stringify(a)+": "+JSON.stringify(v[a])).join(",\n")+"\n  }":"{}"}
+  else t=JSON.stringify(v);
+  out.push("  "+JSON.stringify(k)+": "+t)}
+ return"{\n"+out.join(",\n")+"\n}\n"}
 function toFiles(){
  trimLog();
  const state={};
@@ -1565,7 +1576,7 @@ async function pull(){
 const shaKey=()=>(sy.shaD||"")+"|"+(sy.shaL||"");
 async function doPush(){
  for(let i=0;i<3;i++){
-  const mark=sy.dirty,f=toFiles(),sd=JSON.stringify(f.data),conflict=async()=>{
+  const mark=sy.dirty,f=toFiles(),sd=pj(f.data),conflict=async()=>{
    const p=await pull();
    if(p.empty){sy.shaD=sy.shaL=null;sy.hd=null}
    else{merge(p.R);sy.shaD=p.shaD;sy.shaL=p.shaL}
@@ -1576,7 +1587,7 @@ async function doPush(){
    if(a.status===409){await conflict();continue}
    sy.shaD=a.sha;sy.hd=hash(sd);
   }
-  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:JSON.stringify(f.log)});
+  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:pj(f.log)});
   if(b.status===409){await conflict();continue}
   sy.shaL=b.sha;sy.dirty=sy.dirty===mark?0:sy.dirty;sy.last=Date.now();syKeep();syMsg("保存しました("+hm()+")");return;
  }
