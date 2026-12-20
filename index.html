@@ -1522,17 +1522,6 @@ async function wcall(body){
 }
 function edited(){if(!syOn())return;sy.dirty=1;syKeep();clearTimeout(syTimer);syTimer=setTimeout(sync,4000)}
 // 今の状態を2つのファイル用に分ける / 2つを読み込んで1つの状態に戻す
-/* ファイルに保存する時の整形: 一番外側の項目ごと、配列は1件ごと、連想は1項目ごとに改行 */
-function pj(o){
- if(!o||typeof o!=="object"||Array.isArray(o))return JSON.stringify(o);
- const out=[];
- for(const k of Object.keys(o)){
-  const v=o[k];let t;
-  if(Array.isArray(v))t=v.length?"[\n"+v.map(x=>"    "+JSON.stringify(x)).join(",\n")+"\n  ]":"[]";
-  else if(v&&typeof v==="object"){const kk=Object.keys(v);t=kk.length?"{\n"+kk.map(a=>"    "+JSON.stringify(a)+": "+JSON.stringify(v[a])).join(",\n")+"\n  }":"{}"}
-  else t=JSON.stringify(v);
-  out.push("  "+JSON.stringify(k)+": "+t)}
- return"{\n"+out.join(",\n")+"\n}\n"}
 function toFiles(){
  trimLog();
  const state={};
@@ -1576,7 +1565,7 @@ async function pull(){
 const shaKey=()=>(sy.shaD||"")+"|"+(sy.shaL||"");
 async function doPush(){
  for(let i=0;i<3;i++){
-  const mark=sy.dirty,f=toFiles(),sd=pj(f.data),conflict=async()=>{
+  const mark=sy.dirty,f=toFiles(),sd=JSON.stringify(f.data),conflict=async()=>{
    const p=await pull();
    if(p.empty){sy.shaD=sy.shaL=null;sy.hd=null}
    else{merge(p.R);sy.shaD=p.shaD;sy.shaL=p.shaL}
@@ -1587,7 +1576,7 @@ async function doPush(){
    if(a.status===409){await conflict();continue}
    sy.shaD=a.sha;sy.hd=hash(sd);
   }
-  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:pj(f.log)});
+  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:JSON.stringify(f.log)});
   if(b.status===409){await conflict();continue}
   sy.shaL=b.sha;sy.dirty=sy.dirty===mark?0:sy.dirty;sy.last=Date.now();syKeep();syMsg("保存しました("+hm()+")");return;
  }
@@ -1694,15 +1683,15 @@ function logKey(d){const i=d.i,l=d.l,k=d.ek,x=d.x||'';
  if(LOGK[i])return LOGK[i];if(i==='🎯')return HOB[l]||'idle';if(IC[i])return IC[i];
  for(const[r,a]of KW)if(r.test(x))return a;
  return k==='meet'?'heart':(KIND[k]||'idle')}
+/* 動きのずらし: 同じ動きでもキャラごとに時間をずらして、ぴったり揃わないようにする(キャラIDから決まる0〜7秒) */
+const PH={};function phaseOf(id){if(PH[id]===undefined){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;PH[id]=((h>>>0)%7000)/1000}return PH[id]}
 /* キャラのアイコン: そのキャラのドット絵の顔まわりを切り出す */
 const avs=document.createElement('canvas');avs.width=avs.height=48;const avx=avs.getContext('2d',{willReadFrequently:true});
 function drawAv(cn,c){
  Dot.draw(c,'idle',0,avx,true);
- const d=avx.getImageData(0,0,48,48).data;let x0=48,x1=-1,y0=48;
- for(let y=0;y<48;y++)for(let x=0;x<48;x++)if(d[(y*48+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y}
  const g=cn.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,cn.width,cn.height);
- if(x1<0)return;
- const side=Math.min(48,Math.max(x1-x0+1,24)),sx=Math.max(0,Math.min(48-side,Math.round((x0+x1+1)/2-side/2))),sy=Math.max(0,Math.min(48-side,y0-1));
+ /* 顔の位置は全キャラ共通(48×48の絵の中で中心が約(24,21))なので、絵の輪郭ではなく顔の位置を中心に切り出す */
+ const FX=24,FY=21,side=32,sx=Math.round(FX-side/2),sy=Math.round(FY-side/2);
  g.drawImage(avs,sx,sy,side,side,0,0,cn.width,cn.height)}
 /* 診断表示:URLの末尾に ?debug を付けて開くと、左下に「動きの切り替え回数/秒」などが出る */
 const DBG=/[?&]debug/.test(location.search),dbgN={};let dbgEl=null,dbgT=0,dbgF=0;
@@ -1725,7 +1714,7 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.1,(n-last)/100
   let a,t;
   if(pv){const L=Dot.ANIMS;a=L[Math.floor(tt/4)%L.length][0];t=tt%4}
   else{a=animFor(c,tt);const e=T[c.id];if(!e||e.a!==a){T[c.id]={a,t0:tt};dbgR(c)}t=tt-T[c.id].t0}
-  Dot.draw(c,a,t,cn.getContext('2d'));
+  Dot.draw(c,a,pv?t:t+phaseOf(c.id),cn.getContext('2d'));
   if(pv)q('dotnm').textContent=Dot.ANIMS[Math.floor(tt/4)%Dot.ANIMS.length][1]
   else cn.setAttribute('aria-label',c.n+'のドット絵:'+(c.cur.label||''))})}
 requestAnimationFrame(frame);
@@ -1932,7 +1921,7 @@ function scene(cv,kind,title,groups,emptyMsg,fo){
  const sz=48*s,feet=FY+(H-FY)*.62;
  groups.forEach((gr,j)=>gr.forEach((c,k)=>{
   const a=animFor(c,tt),e=T[c.id];if(!e||e.a!==a){T[c.id]={a,t0:tt};dbgR(c)}const t=tt-T[c.id].t0;
-  Dot.draw(c,a,t,scx,true);
+  Dot.draw(c,a,t+phaseOf(c.id),scx,true);
   let cx=W*(j+.5)/m+(k-(gr.length-1)/2)*.55*sz,flip=false;
   const x=Math.round(cx-sz/2),y=Math.round(feet-sz*45/48);
   {const hw=Math.round(sz*.28/PX),sx=Math.round(cx/PX)*PX,sy=Math.round(feet/PX)*PX;g.fillStyle='rgba(0,0,0,.16)';g.fillRect(sx-Math.round(hw*.6)*PX,sy-PX,Math.round(hw*1.2)*PX,PX);g.fillRect(sx-hw*PX,sy,hw*2*PX,PX);g.fillRect(sx-Math.round(hw*.6)*PX,sy+PX,Math.round(hw*1.2)*PX,PX)}
