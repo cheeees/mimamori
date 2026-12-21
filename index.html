@@ -1934,7 +1934,7 @@ function drawRoom(){
  const all=home==='all',L=all?S.chars:(typeof homeOf==='function'&&homeOf(home))||[];if(!L.length)return;
  const cl=clusters(S.chars.filter(isOut)).filter(r=>r.some(c=>L.includes(c)));
  const a=scene(cv,'h',all?'🏠 みんなのおうち':'🏠 '+houseName(L),clusters(S.chars.filter(c=>!isOut(c)&&(c.cur&&c.cur.at&&byId(c.cur.at)?L.some(x=>x.id===c.cur.at):L.includes(c))),(c,d)=>pair(c,d)||(homeOf(c.id)||[]).includes(d)),'みんなお出かけ中です',L.every(isF));
- const cf=cl.length>0&&cl.every(r=>r.every(isF)),b=scene(co,'o',cf?'🌲 森の中':'🌳 おでかけ',cl,'お出かけ中の人はいません',cf);
+ const cf=cl.length>0?cl.every(r=>r.every(isF)):L.every(isF),b=scene(co,'o',cf?'🌲 森の中':'🌳 おでかけ',cl,'お出かけ中の人はいません',cf);
  const lab='おうち:'+a+' / おでかけ:'+b;if(cv.dataset.l!==lab){cv.dataset.l=lab;cv.setAttribute('aria-label','おうちの様子 '+a);co.setAttribute('aria-label','おでかけ中の様子 '+b)}}
 let lastSel=null;
 q('dotmouth').oninput=e=>{const c=byId(sel),v=Math.round(+e.target.value);if(!c||!(v>=16&&v<=38))return;c.mouth=v;save();edited()};
