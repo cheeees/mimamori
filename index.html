@@ -953,6 +953,10 @@ function runAppt(c,ap,start){
  }
  return false;
 }
+// 同棲の二人の抽選は1日1回(どちらの側から見ても同じ結果)。夜に当たった日は、昼はなし(「とても多め」は両方あり)
+const pairRnd=(a,b,ds,k)=>{const [x,y]=String(a.id)<String(b.id)?[a,b]:[b,a];return rnd(x,ds,k+y.id)};
+const nightHit=(a,b,ds)=>pairRnd(a,b,ds,"cn")<freqOf(a,b);
+const noonHit=(a,b,ds)=>(relF(a,b)==="とても多め"||!nightHit(a,b,ds))&&pairRnd(a,b,ds,"cd")<freqDOf(a,b); 
 function step(c){seedRn(c.id+"|"+c.cur.end);try{stepOne(c)}finally{RS=null}}
 function stepOne(c){
  const start=c.cur.end,x0=life(c,start),{u,L,ds}=x0;
@@ -965,11 +969,11 @@ function stepOne(c){
  const p=cohab(c);
  const lv=u>=L-150&&u<L&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>x.t==="同棲"&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["n"+[c.id,x.o.id].sort().join()+ds]):null;
  const hr=new Date(start).getHours(),dv=!lv&&a.k==="free"&&hr>=10&&hr<17&&!busyAt(c,start)&&canNight(c)?relOf(c).find(x=>x.t==="同棲"&&canNight(x.o)&&isFree(x.o,start)&&!S.mdone["d"+[c.id,x.o.id].sort().join()+ds]):null;
- if(lv&&rn()<freqOf(c,lv.o)){
+ if(lv&&nightHit(c,lv.o,ds)){
   S.mdone["n"+[c.id,lv.o.id].sort().join()+ds]=1;
   text=fill(R(isF(c)||isF(lv.o)?FNIGHT:NIGHT),c,lv.o);grow(relRec(c.id,lv.o.id),2,start);icon="🌹";label=lv.o.n+"と二人の夜";k="meet";mins=60+rn()*60;
   others=[{o:lv.o,label:c.n+"と二人の夜",k:"meet"}];
- }else if(dv&&rn()<freqDOf(c,dv.o)){
+ }else if(dv&&noonHit(c,dv.o,ds)&&hr>=10+Math.floor(pairRnd(c,dv.o,ds,"ch")*5)){
   S.mdone["d"+[c.id,dv.o.id].sort().join()+ds]=1;
   text=fill(R(isF(c)||isF(dv.o)?FNOON:NOON),c,dv.o);grow(relRec(c.id,dv.o.id),2,start);icon="💗";label=dv.o.n+"と二人の時間";k="meet";mins=60+rn()*60;
   others=[{o:dv.o,label:c.n+"と二人の時間",k:"meet"}];
@@ -996,7 +1000,7 @@ function stepTo(){
   if(!c)break;step(c);
  }
  if(S._new)S.log.sort((a,b)=>a.t-b.t);
- if(Object.keys(S.mdone).length>40)S.mdone={};
+ Object.keys(S.mdone).slice(0,-200).forEach(k=>delete S.mdone[k]);
 }
 function rewind(now){
  S.log=S.log.filter(e=>e.t<=now);S.mem=S.mem.filter(m=>m.t<=now);S.mdone={};S.ap={};
@@ -1352,7 +1356,7 @@ function decideNights(m,P){
   const a=byId(r.a),b=byId(r.b),key=[r.a,r.b].sort().join();
   if(!a||!b||!["恋人","同棲"].includes(r.t)||!canNight(a)||!canNight(b)||P.rolled[key]!==undefined)return;
   if(!ids.includes(a.id)&&!ids.includes(b.id))return;
-  P.rolled[key]=rn()<freqOf(a,b);
+  P.rolled[key]=r.t==="同棲"?nightHit(a,b,new Date(S.now).toDateString()):rn()<freqOf(a,b);
   if(P.rolled[key])P.nights.push(key);
  });
 }
@@ -1576,7 +1580,7 @@ async function doPush(){
    if(a.status===409){await conflict();continue}
    sy.shaD=a.sha;sy.hd=hash(sd);
   }
-  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:JSON.stringify(f.log)});
+  const b=await wcall({op:"save",path:P_LOG,base:sy.shaL||null,data:JSON.stringify(f.log,null,1)});
   if(b.status===409){await conflict();continue}
   sy.shaL=b.sha;sy.dirty=sy.dirty===mark?0:sy.dirty;sy.last=Date.now();syKeep();syMsg("保存しました("+hm()+")");return;
  }
