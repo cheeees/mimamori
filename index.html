@@ -248,7 +248,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 
 <details><summary>ログから性格を読み取る</summary>
 <div class="f">
-<label>ココフォリアのログ(HTML)<input type="file" id="lf" accept=".html,.htm"></label>
+<label>ココフォリアのログ(HTML)<input type="file" id="logf" accept=".html,.htm"></label>
 <label>キャラ<select id="ls"></select></label>
 <div class="cr"><label style="display:flex;gap:6px;align-items:center">ログの名前の色 <input type="color" id="lcol"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lcuse" checked>「キャラに反映」でカラーも反映する</label></div>
 <div class="row"><button id="apall">名前が同じキャラのカラーを、ログからまとめて反映</button></div>
@@ -1280,7 +1280,7 @@ function readAns(t){
   msg("内容を確認して「キャラに反映」を押してください。");
  }catch(e){msg("返事を読み取れませんでした。もう一度試してください。")}
 }
-$("lf").onchange=async e=>{
+$("logf").onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  lines=parseLog(await f.text());
  const names=Object.keys(lines).sort((a,b)=>lines[b].length-lines[a].length);
