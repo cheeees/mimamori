@@ -532,6 +532,8 @@ const J={
 ルームメイト:["{a}と{b}は一緒に{food}を食べている。","{a}と{b}は居間でだらだら過ごしている。","{a}と{b}は次のごはん当番について話している。"]};
 
 const isF=c=>!!c&&c.lf==="forest";
+const ROOMS=['natural','simple','tower','wa','antique','modern','hut'];
+const roomOf=m=>(m.find(c=>ROOMS.includes(c.room))||{}).room||'';
 let S,paused=false,mayClear=0,lastTick=Date.now(),sel=null,filt="",home="",delArm=false,uid=0;
 const byId=id=>S.chars.find(c=>c.id===id);
 const relOf=c=>S.rels.filter(r=>r.a===c.id||r.b===c.id).map(r=>({o:byId(r.a===c.id?r.b:r.a),t:r.t})).filter(x=>x.o);
@@ -1736,8 +1738,6 @@ function ell(g,cx,cy,rx,ry,col){g.fillStyle=col;for(let dy=-ry;dy<=ry;dy++){cons
 function pill(g,txt){g.font='700 17px '+FONT;g.textAlign='left';const w=Math.ceil(g.measureText(txt).width)+30;g.fillStyle='rgba(20,24,40,.55)';g.fillRect(12,12,w,30);g.fillStyle='#ffd966';g.fillRect(12,12,6,30);g.fillStyle='#fff';g.fillText(txt,27,33)}
 /* ---- えらべる内装 ---- */
 let ROOM='';
-const ROOMS=['natural','simple','tower','wa','antique','modern','hut'];
-const roomOf=m=>(m.find(c=>ROOMS.includes(c.room))||{}).room||'';
 function bgRoom(g,w,h,FY,td,type){const N=td.d,r=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b)},at=f=>Math.round(w*f);
  const [wall,floor]={wa:['#e6dcc0','#b9bd7a'],simple:['#f4f2ed','#cfae84'],tower:['#c9c4bc','#5b5049'],antique:['#3f5a4c','#6e4430'],modern:['#d9dbde','#8d8a87']}[type];
  r(0,0,w,FY,wall);r(0,FY,w,h-FY,floor);
@@ -1794,7 +1794,7 @@ function bgRoom(g,w,h,FY,td,type){const N=td.d,r=(x,y,a,b,c)=>{g.fillStyle=c;g.f
   const sx=at(.22);r(sx,FY-22,56,14,'#2f3238');r(sx-5,FY-15,8,15,'#24262b');r(sx+53,FY-15,8,15,'#24262b');r(sx+3,FY-10,50,8,'#3d4149');r(sx+28,FY-10,1,8,'#24262b');r(sx+8,FY-18,11,8,'#d9b34a');
   const lx=at(.57);r(lx,FY-40,1,40,'#222');r(lx-5,FY-1,11,2,'#222');r(lx-6,FY-47,13,8,N?'#ffe9a8':'#f4f1ea');
   ell(g,at(.5),FY+20,at(.26),9,'#c4c6ca');ell(g,at(.5),FY+20,at(.22),6,'#b3b5ba')}
- if(N){r(0,0,w,h,'rgba(15,15,50,.28)')}}
+ if(N){r(0,0,w,h,type==='simple'?'rgba(18,16,46,.52)':'rgba(15,15,50,.28)')}}
 /* 背景は小さな絵(1マス=3px)として描いてから拡大する */
 function bgOf(kind,W,H,td){const th=kind[0]==='h'?ROOM||(kind==='hf'?'hut':'natural'):'',key=kind+th+td.w+W+(kind.length>1||th==='hut'?forestPal(td).se:''),e=BG[kind];if(e&&e.key===key)return e.c;
  const c=document.createElement('canvas');c.width=W/PX;c.height=H/PX;const g=c.getContext('2d');
