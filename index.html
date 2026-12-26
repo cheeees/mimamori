@@ -1010,6 +1010,44 @@ function runAppt(c,ap,start){
 const pairRnd=(a,b,ds,k)=>{const [x,y]=String(a.id)<String(b.id)?[a,b]:[b,a];return rnd(x,ds,k+y.id)};
 const nightHit=(a,b,ds)=>pairRnd(a,b,ds,"cn")<freqOf(a,b);
 const noonHit=(a,b,ds)=>(relF(a,b)==="とても多め"||!nightHit(a,b,ds))&&pairRnd(a,b,ds,"cd")<freqDOf(a,b); 
+// ---- 一緒のイベント(下校・おでかけ・お風呂・就寝) ----
+const isStudent=c=>/(学生|高校生|中学生|小学生|高専生|院生|生徒)/.test(c.job||"");
+const isAdult=c=>!!c.job&&!isMinor(c.job);/* お風呂と就寝は大人の同棲の二人だけ */
+function joint(c,a,start){
+ const x=life(c,start),ds=x.ds,free=o=>!planned(o.id,start)&&o.cur.end<=start+30*60000;
+ const key=(k,o)=>k+[c.id,o.id].sort().join()+ds;
+ // 同じ学校(職業の欄が同じ学生)の二人は、一緒に帰る
+ if(isStudent(c)&&x.work&&x.u>=x.we&&x.u<x.we+20&&a.k!=="meal"){
+  const m=relOf(c).find(({o})=>{const y=life(o,start);return o.job===c.job&&!relRec(c.id,o.id).fight&&y.work&&rh(o).we===rh(c).we&&y.u>=y.we&&y.u<y.we+20&&free(o)&&o.cur.end>=start-60000&&!S.mdone[key("h",o)]});
+  if(m&&rn()<.7){
+   S.mdone[key("h",m.o)]=1;
+   return{o:m.o,icon:"🚶",k:"free",label:"と下校",mins:20+rn()*20,list:["{a}と{b}は並んで帰りながら、今日の授業の話をしている。","{a}と{b}は帰り道に寄り道して、飲み物を買った。","{a}と{b}は夕暮れの道を、のんびり一緒に帰っている。","{a}が校門で待っていると、{b}が小走りでやって来た。二人で帰るようだ。"]};
+  }
+ }
+ // 休みの日の昼間は、仲のよい相手と一緒に出かける(二人で1日1回)
+ const hr=new Date(start).getHours();
+ if(a.k==="free"&&!x.work&&hr>=10&&hr<17&&x.u>=90&&x.u<x.L-180){
+  const m=relOf(c).filter(({o})=>{const y=life(o,start);return free(o)&&!["sleep","work","meet"].includes(o.cur.k)&&!relRec(c.id,o.id).fight&&!y.work&&y.u>=60&&y.u<y.L-180&&!busyAt(o,start)&&!S.mdone[key("g",o)]&&isF(o)===isF(c)});
+  if(m.length&&rn()<.5){
+   const o=R(m).o;S.mdone[key("g",o)]=1;
+   return{o,icon:"🚶",k:"free",label:"とおでかけ",mins:60+rn()*60,list:isF(c)?["{a}と{b}は一緒に森を歩いて、木の実を探している。","{a}と{b}は川辺まで出かけて、並んで水面を眺めている。","{a}は{b}を、見晴らしのいい場所に案内した。"]:["{a}と{b}は一緒に買い物に出かけた。あれこれ見て回って楽しそうだ。","{a}と{b}はカフェに入って、ゆっくりおしゃべりしている。","{a}と{b}は公園を散歩している。","{a}と{b}は映画を観て、帰り道に感想を話している。","{a}は{b}に似合いそうな小物を見つけて、二人で手に取っている。"]};
+  }
+ }
+ if(!isAdult(c))return null;
+ const m=relOf(c).find(({o,t})=>t==="同棲"&&isAdult(o));if(!m)return null;
+ const o=m.o,y=life(o,start),forest=isF(c)||isF(o);
+ if(a.icon==="🛁"&&free(o)&&!["sleep","work","meet"].includes(o.cur.k)&&!busyAt(o,start)&&!o.done[y.ds+"bath"]&&rn()<.4){
+  o.done[y.ds+"bath"]=1;
+  return{o,icon:"🛁",k:"rest",label:forest?"と水浴び":"とお風呂",list:forest?["{a}と{b}は川で水浴びをしながら、水をかけ合って笑っている。","{a}は{b}の髪を洗ってあげている。"]:["{a}と{b}は一緒にお風呂に入って、今日あったことを話している。","{a}は{b}の髪を洗ってあげている。","{a}と{b}は湯船でのんびり温まっている。","{a}と{b}はお風呂で泡を飛ばし合って笑っている。"]};
+ }
+ if(a.k==="sleep"&&!planned(o.id,start)){
+  const asleep=o.cur.k==="sleep"&&o.cur.end>start;
+  if(asleep)return{o:null,icon:a.icon,k:"sleep",label:o.n+"の隣で睡眠",other:o,list:["{a}は先に眠っている{b}を起こさないように、そっと隣にもぐりこんだ。","{a}は{b}の寝顔を見てから、隣で目を閉じた。"]};
+  if(free(o)&&!["work","meet"].includes(o.cur.k)&&!(y.work&&y.u>=y.ws&&y.u<y.we)&&y.u>=y.L-60)
+   return{o,icon:a.icon,k:"sleep",label:"と就寝",sleepTo:start+y.nx*60000,list:["{a}と{b}は同じ布団に入って、おやすみを言い合った。","{a}と{b}は並んで横になり、話しているうちに眠ってしまった。","{a}は{b}に毛布をかけ直して、隣で眠りについた。","{a}と{b}は手をつないだまま眠っている。"]};
+ }
+ return null;
+}
 function step(c){seedRn(c.id+"|"+c.cur.end);try{stepOne(c)}finally{RS=null}}
 function stepOne(c){
  const start=c.cur.end,x0=life(c,start),{u,L,ds}=x0;
@@ -1035,12 +1073,19 @@ function stepOne(c){
   if(a.code)p.o.done[life(p.o,start).ds+a.code]=1;
   others=[{o:p.o,label:c.n+"と"+(a.k==="meal"?a.label:"くつろぎ"),k:a.k==="meal"?"meal":"free"}];
  }
+ const jt=text?null:joint(c,a,start);
+ if(jt){
+  const o=jt.o||jt.other;
+  text=fill(R(jt.list),c,o);grow(relRec(c.id,o.id),1,start);icon=jt.icon;k=jt.k;mins=jt.mins||mins;
+  label=jt.other?jt.label:o.n+jt.label;
+  others=jt.o?[{o,label:c.n+jt.label,k:jt.k,end:jt.sleepTo}]:[];
+ }
  // ひとりの時間に、ふと前の出来事を思い出す
  if(!text&&a.code!=="s"&&["free","rest","meal"].includes(a.k)&&a.icon!=="🛁"&&rn()<.15){const m=recall(c,start);if(m)text=m.text}
  const dur=mins*60000,end=start+dur;
  applyAct(c,a,dur);
  c.cur={end,icon,label,k};
- others.forEach(x=>{applyAct(x.o,a.k==="meet"||k==="meet"?{dm:8,de:-8,dh:-6}:a,dur);x.o.cur={end,icon,label:x.label,k:x.k}});
+ others.forEach(x=>{applyAct(x.o,a.k==="meet"||k==="meet"?{dm:8,de:-8,dh:-6}:a,dur);x.o.cur={end:x.end||end,icon,label:x.label,k:x.k}});
  S.log.push({t:start,i:icon,x:text||own(c,a)||extra(c,a.text,start,a.k),w:[c.id,...others.map(x=>x.o.id)]});
  if(S.log.length>400)S.log.shift();
  S._new=true;
