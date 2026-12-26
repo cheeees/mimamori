@@ -219,6 +219,8 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 <div class="tm"><label>起きる時間<input type="time" id="wk"></label><label>寝る時間<input type="time" id="bd"></label><label>仕事・学校の開始<input type="time" id="ws"></label><label>何時まで<input type="time" id="we"></label></div>
 <div class="wd" role="group" aria-label="仕事・学校がある曜日"><span>仕事・学校がある曜日</span></div>
 <p class="sub" style="color:var(--sub);font-size:12px;margin:0">起きる・寝る時間は、日によって少しずつ前後します。仕事・学校のない日は、ゆっくり寝て遅めに起き、休みの前の夜は夜ふかしになります。</p>
+<div class="tm"><label><span><input type="checkbox" id="hol"> 祝日は休み</span></label><label>夏休み<input id="vsu"></label><label>冬休み<input id="vwi"></label><label>春休み<input id="vsp"></label></div>
+<p class="sub" style="color:var(--sub);font-size:12px;margin:0">長期休みは「7/21-8/31」のように入力します。空欄なら薄い文字の期間、「なし」なら休みなしです。変えたら更新ボタンを押してください。</p>
 <div id="rhm" role="status"></div>
 <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ad">このキャラは夜・昼のイベントを起こさない</label>
 <div class="row"><button id="upd" class="p">この内容で更新</button><button id="rnd">ランダムに入れ替え</button><button id="del">削除</button></div>
@@ -251,6 +253,7 @@ details.ds .dbody{display:grid;gap:8px;padding-bottom:6px}
 <div class="f">
 <label>ココフォリアのログ(HTML)<input type="file" id="logf" accept=".html,.htm"></label>
 <label>キャラ<select id="ls"></select></label>
+<label>反映するときの名前<input id="lname" autocomplete="off"></label>
 <div class="cr"><label style="display:flex;gap:6px;align-items:center">ログの名前の色 <input type="color" id="lcol"></label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="lcuse" checked>「キャラに反映」でカラーも反映する</label></div>
 <div class="row"><button id="apall">名前が同じキャラのカラーを、ログからまとめて反映</button></div>
 <div class="row"><button id="go" class="p">AIで読み取る</button><button id="cp">依頼文をコピー</button></div>
@@ -607,15 +610,51 @@ const DAY=1440;
 // 日ごとのゆらぎ(同じキャラ・同じ日なら、何度計算しても同じ値になる)
 function rnd(c,ds,k){let h=2166136261;const x=String(c.id)+"|"+ds+"|"+k;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
 const jit=(c,ds,k)=>rnd(c,ds,k)+rnd(c,ds,k+"2")-1;/* -1〜1。真ん中に集まりやすい */
+// ---- 祝日と長期休み ----
+const HOL={};
+function holidays(y){
+ if(HOL[y])return HOL[y];
+ const set=new Set(),key=(m,d)=>m*100+d,dt=k=>new Date(y,Math.floor(k/100)-1,k%100),k2=D=>key(D.getMonth()+1,D.getDate());
+ const mon=(m,n)=>key(m,1+(8-new Date(y,m-1,1).getDay())%7+(n-1)*7);
+ const eq=b=>Math.floor(b+.242194*(y-1980)-Math.floor((y-1980)/4));
+ [101,211,223,429,503,504,505,811,1103,1123,mon(1,2),mon(7,3),mon(9,3),mon(10,2),key(3,eq(20.8431)),key(9,eq(23.2488))].forEach(k=>set.add(k));
+ const base=[...set];
+ // 国民の休日(祝日にはさまれた平日)
+ base.forEach(k=>{const a=dt(k),m=dt(k),b=dt(k);m.setDate(a.getDate()+1);b.setDate(a.getDate()+2);if(base.includes(k2(b))&&m.getDay()!==0)set.add(k2(m))});
+ // 振替休日
+ base.forEach(k=>{const D=dt(k);if(D.getDay()!==0)return;do{D.setDate(D.getDate()+1)}while(set.has(k2(D)));set.add(k2(D))});
+ return HOL[y]=set;
+}
+const VK=[["su","vsu","夏休み"],["wi","vwi","冬休み"],["sp","vsp","春休み"]];
+function vacDef(job){
+ const j=String(job||"").normalize("NFKC");
+ if(/大学生|大学院生|院生|大学[1-6一二三四五六]年/.test(j))return{su:"8/1-9/30",wi:"12/26-1/5",sp:"2/1-3/31"};
+ if(isMinor(j)||/学生|生徒|専門学校生/.test(j))return{su:"7/21-8/31",wi:"12/25-1/7",sp:"3/25-4/5"};
+ return{su:"",wi:"12/29-1/3",sp:""};
+}
+function inSpan(v,D){
+ const m=String(v||"").normalize("NFKC").match(/(\d+)\/(\d+)\s*[-~〜]\s*(\d+)\/(\d+)/);if(!m)return false;
+ const a=+m[1]*100+ +m[2],b=+m[3]*100+ +m[4],x=(D.getMonth()+1)*100+D.getDate();
+ return a<=b?x>=a&&x<=b:x>=a||x<=b;
+}
+// その日が特別な休みなら名前を返す(森暮らしには祝日も長期休みもない)
+function offName(c,r,D){
+ if(!c.job||c.job==="無職"||isF(c))return "";
+ const def=vacDef(c.job);
+ const v=VK.find(([k])=>inSpan((r.vac&&r.vac[k])||def[k],D));
+ if(v)return v[2];
+ return r.hol!==false&&holidays(D.getFullYear()).has((D.getMonth()+1)*100+D.getDate())?"祝日":"";
+}
+const workOn=(c,r,D)=>r.days.includes(D.getDay())&&!offName(c,r,D);
 const hasJobOf=(c,r)=>!!c.job&&c.job!=="無職"&&(!isF(c)||r.days.length>0)&&((toMin(r.we)-toMin(r.ws)+DAY)%DAY)>0;
-const offDay=(c,r,D)=>hasJobOf(c,r)&&!r.days.includes(D.getDay());
+const offDay=(c,r,D)=>hasJobOf(c,r)&&!workOn(c,r,D);
 /* その日の起きる・寝る時間を、設定した時刻から何分ずらすか
    平日:起きるのは±18分くらい。休日:ゆっくり寝て40〜130分遅く起きる。休みの前の夜は夜ふかし */
 function shifts(c,D){
  const r=rh(c),ds=D.toDateString(),W=toMin(r.wake),job=hasJobOf(c,r),nx=new Date(D);nx.setDate(nx.getDate()+1);
  let sh;
  if(offDay(c,r,D))sh=r.type==="m"?20+rnd(c,ds,"w")*60:40+rnd(c,ds,"w")*90;
- else{sh=jit(c,ds,"w")*(job?18:30);if(job&&r.days.includes(D.getDay()))sh=Math.min(sh,Math.max(0,(toMin(r.ws)-W+DAY)%DAY-50))}
+ else{sh=jit(c,ds,"w")*(job?18:30);if(job&&workOn(c,r,D))sh=Math.min(sh,Math.max(0,(toMin(r.ws)-W+DAY)%DAY-50))}
  const shb=jit(c,ds,"b")*20+(offDay(c,r,nx)?30+rnd(c,ds,"n")*60:0);
  return{sh:Math.round(sh/5)*5,shb:Math.round(shb/5)*5}
 }
@@ -633,7 +672,7 @@ function life(c,t){
  const u=Math.max(0,Math.floor((t-cy.start)/60000)),dur=(toMin(r.we)-toMin(r.ws)+DAY)%DAY;
  const L=Math.max(360,((toMin(r.bed)-W+DAY)%DAY||960)+shb-sh);
  const ws=(toMin(r.ws)-W+DAY)%DAY-sh,we=ws+dur;
- const work=!!c.job&&c.job!=="無職"&&r.days.includes(cy.D.getDay())&&dur>0;
+ const work=!!c.job&&c.job!=="無職"&&workOn(c,r,cy.D)&&dur>0;
  return {u,L,ws,we,work,ds:cy.D.toDateString(),h:d.getHours(),nx:Math.max(0,(cy.nxt-t)/60000)};
 }
 const busyAt=(c,t)=>{const x=life(c,t);return x.u>=x.L||(x.work&&x.u>=x.ws&&x.u<x.we)};
@@ -751,7 +790,7 @@ function freeWin(c,D){
  const r=rh(c),W=wakeStart(c,D),{sh,shb}=shifts(c,D),W0=toMin(r.wake);
  const Lm=Math.max(360,((toMin(r.bed)-W0+DAY)%DAY||960)+shb-sh);
  const s0=W+90*60000,e0=W+(Lm-60)*60000;
- const dur=(toMin(r.we)-toMin(r.ws)+DAY)%DAY,work=!!c.job&&c.job!=="無職"&&r.days.includes(D.getDay())&&dur>0;
+ const dur=(toMin(r.we)-toMin(r.ws)+DAY)%DAY,work=!!c.job&&c.job!=="無職"&&workOn(c,r,D)&&dur>0;
  if(!work)return e0>s0?[[s0,e0]]:[];
  const ws=W+((toMin(r.ws)-W0+DAY)%DAY-sh)*60000,we=ws+dur*60000,out=[];
  if(ws-30*60000>s0)out.push([s0,ws-30*60000]);
@@ -1108,12 +1147,12 @@ $("rels").onchange=e=>{const i=e.target.dataset.f;if(i!==undefined){S.rels[+i].f
 const TM=["wk","bd","ws","we"],TK=["wake","bed","ws","we"];
 document.querySelector(".wd").insertAdjacentHTML("beforeend",[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" value="${i}">${"日月火水木金土"[i]}</label>`).join(""));
 const dayBoxes=()=>[...document.querySelectorAll(".wd input")];
-function rhForm(r){$("rhy").value=r.type;TM.forEach((id,i)=>$(id).value=r[TK[i]]);dayBoxes().forEach(b=>b.checked=r.days.includes(+b.value));$("rhm").textContent=""}
+function rhForm(r){$("rhy").value=r.type;TM.forEach((id,i)=>$(id).value=r[TK[i]]);dayBoxes().forEach(b=>b.checked=r.days.includes(+b.value));$("hol").checked=r.hol!==false;const def=vacDef($("job").value);VK.forEach(([k,id])=>{$(id).value=(r.vac&&r.vac[k])||"";$(id).placeholder=def[k]||"なし"});$("rhm").textContent=""}
 $("rhy").onchange=()=>{const p=PRE[$("rhy").value];if(p)TM.forEach((id,i)=>$(id).value=p[TK[i]])};
 TM.forEach(id=>$(id).oninput=()=>$("rhy").value="c");
 function readRh(old){
  const r={type:$("rhy").value,days:dayBoxes().filter(b=>b.checked).map(b=>+b.value)};
- TM.forEach((id,i)=>r[TK[i]]=$(id).value||old[TK[i]]);return r;
+ TM.forEach((id,i)=>r[TK[i]]=$(id).value||old[TK[i]]);r.hol=$("hol").checked;r.vac={};VK.forEach(([k,id])=>r.vac[k]=$(id).value.trim());return r;
 }
 function setForm(){
  const c=byId(sel);if(!c)return;
@@ -1200,15 +1239,16 @@ $("upd").onclick=()=>{
   {const nc=$("ccol").value;if(nc&&nc.toLowerCase()!==effHex(c))setColor(c,nc)}
  c.hob=hb;c.food=fd;c.tr=tr;if(c.job&&!isMinor(c.job))c.no=$("ad").checked;
   const lf0=c.lf||"";if($("lf").value==="forest")c.lf="forest";else delete c.lf;const lfCh=lf0!==(c.lf||"");
-  const before=JSON.stringify(rh(c)),r=readRh(rh(c));
+  const sig=x=>JSON.stringify([x.type,x.wake,x.bed,x.ws,x.we,[...x.days].sort(),x.hol!==false,VK.map(([k])=>(x.vac&&x.vac[k])||"")]);
+  const before=sig(rh(c)),r=readRh(rh(c));
    if(lfCh){if(c.lf==="forest")r.days=[];else if(!r.days.length)r.days=[1,2,3,4,5]}
   if(toMin(r.wake)===toMin(r.bed)){$("rhm").textContent="起きる時間と寝る時間は、別の時刻にしてください。";return}
   c.rh=r;
-  const changed=before!==JSON.stringify(r);
+  const changed=before!==sig(r);
   // リズムを変えたら、今の行動を切り上げてすぐ反映する
-  if(changed||lfCh){c.cur.end=S.now;c.done={};if(lfCh)c.rc=[];stepTo()}
+  if(lfCh)c.rc=[];
   all();
-  if(changed)$("rhm").textContent=S.plan&&S.plan.ids.includes(c.id)?"保存しました。AIの予定には「今日の予定を作り直す」で反映されます。":"保存しました。今の行動から反映しています。";
+  if(changed)$("rhm").textContent=S.plan&&S.plan.ids.includes(c.id)?"保存しました。AIの予定には「今日の予定を作り直す」で反映されます。":"保存しました。次の行動から反映されます。";
 };
 $("aigen").onclick=async()=>{
  const c=byId(sel);if(!c)return;
@@ -1310,7 +1350,7 @@ $("logf").onchange=async e=>{
  msg(names.length?"キャラを選んでください。"+(nc?"(名前の色を"+nc+"人分読み取りました)":""):"メインタブの発言が見つかりませんでした。");
 };
 const lcolOf=n=>lcols[n]||lcols[Object.keys(lcols).find(k=>norm(k)===norm(n))]||"";
-function showLcol(){const n=$("ls").value,c=lcolOf(n);$("lcol").value=c||"#888888";$("lcol").dataset.has=c?"1":""}
+function showLcol(){const n=$("ls").value,c=lcolOf(n);$("lname").value=n;$("lcol").value=c||"#888888";$("lcol").dataset.has=c?"1":""}
 $("ls").onchange=showLcol;$("lcol").oninput=()=>{$("lcol").dataset.has="1"};
 $("apall").onclick=()=>{
  let k=0;S.chars.forEach(c=>{const x=lcolOf(c.n);if(x&&setColor(c,x))k++});
@@ -1335,12 +1375,13 @@ $("go").onclick=async()=>{
  $("go").disabled=false;
 };
 $("ap").onclick=()=>{
- const n=$("ls").value.trim()||(byId(sel)||{}).n,tr=split($("rt2").value),hb=split($("rh").value);
+ const from=$("ls").value.trim()||(byId(sel)||{}).n,n=$("lname").value.trim()||from,tr=split($("rt2").value),hb=split($("rh").value);
  const acts=$("ra2").value.split("\n").map(x=>x.trim()).filter(Boolean),useC=$("lcuse").checked&&$("lcol").dataset.has==="1";
- if(!n||(!tr.length&&!acts.length&&!useC)){msg("反映する内容がありません。");return}
- let c=S.chars.find(c=>c.n===n)||S.chars.find(c=>norm(c.n)===norm(n));
+ if(!n||(!tr.length&&!acts.length&&!useC&&n===from)){msg("反映する内容がありません。");return}
+ const hit=x=>S.chars.find(c=>c.n===x)||S.chars.find(c=>norm(c.n)===norm(x));
+  let c=hit(n)||hit(from);
  if(!c)c=addChar({n,job:"",hob:[],food:[],tr:[]});
- if(tr.length)c.tr=tr;if(hb.length)c.hob=hb;if(acts.length)c.acts=acts;
+ c.n=n;if(tr.length)c.tr=tr;if(hb.length)c.hob=hb;if(acts.length)c.acts=acts;
  if(useC)setColor(c,$("lcol").value);
  sel=c.id;stepTo();all();msg(n+"に反映しました。");
 };
@@ -1399,9 +1440,9 @@ function addNights(P){
  P.q.sort((x,y)=>x.t-y.t);
 }
 function rhText(c){
- const r=rh(c),d=r.days.includes(new Date().getDay())&&!!c.job&&c.job!=="無職";
+ const r=rh(c),d=workOn(c,r,new Date())&&!!c.job&&c.job!=="無職",on=offName(c,r,new Date());
  const D=new Date();D.setHours(0,0,0,0);const z=shifts(c,D),f=m=>{m=((m%DAY)+DAY)%DAY;return two(Math.floor(m/60))+":"+two(m%60)};
- return `起床${f(toMin(r.wake)+z.sh)} 就寝${f(toMin(r.bed)+z.shb)} ${d?`仕事・学校${r.ws}〜${r.we}`:"今日は休み"}`;
+ return `起床${f(toMin(r.wake)+z.sh)} 就寝${f(toMin(r.bed)+z.shb)} ${d?`仕事・学校${r.ws}〜${r.we}`:`今日は休み${on?`(${on})`:""}`}`;
 }
 // AIの文に{n}や{b}の記号が残っていたら、名前に直す(あわせて、残った{}は消す)
 const fixPh=(x,w)=>{const ns=(w||[]).map(id=>{const c=byId(id);return c?c.n:""}).filter(Boolean);
